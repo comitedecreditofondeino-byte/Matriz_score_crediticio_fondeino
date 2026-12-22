@@ -486,10 +486,10 @@ document.getElementById('id_modalidad').addEventListener('change', function() {
 // ── Total garantías ──
 function calcTotalGar() {
   const a = parseFloat(document.getElementById('id_saldo_aportes').value) || 0;
-  const b = parseFloat(document.getElementById('id_saldo_ahorros').value) || 0;
+  const b = parseFloat(document.getElementById('id_saldo_ahorros_permanentes').value) || 0;
   document.getElementById('totalGarantias').textContent = '$ ' + fmt(a + b);
 }
-['id_saldo_aportes', 'id_saldo_ahorros'].forEach(id =>
+['id_saldo_aportes', 'id_saldo_ahorros_permanentes', 'id_saldo_ahorros'].forEach(id =>
   document.getElementById(id).addEventListener('input', calcTotalGar)
 );
 
@@ -584,7 +584,8 @@ function calcularPreview() {
   const garAp   = parseFloat(document.getElementById('id_saldo_aportes').value) || 0;
   const garAhP  = parseFloat(document.getElementById('id_saldo_ahorros_permanentes').value) || 0;
   const garAh   = parseFloat(document.getElementById('id_saldo_ahorros').value) || 0;
-  const garTotal = garAp + garAhP + garAh;
+  // Solo aportes + permanentes cuentan como garantía en el scoring
+  const garTotal = garAp + garAhP;
 
   // DataCrédito con regla por categoría
   const sDC_raw = dc >= 700 ? 25 : dc >= 500 ? 15 : dc >= 300 ? 8 : 0;
