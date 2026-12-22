@@ -4,8 +4,12 @@
 {% block nav_hist %}active{% endblock %}
 
 {% block content %}
+
+<!-- ── Encabezado ──────────────────────────────────────────────────────── -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h4 class="mb-0"><i class="bi bi-clock-history me-2"></i>Historial de Créditos</h4>
+  <div>
+    <h4 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2 text-primary"></i>Historial de Créditos</h4>
+  </div>
   <div class="d-flex gap-2">
     {% if user.es_admin %}
     <a href="{% url 'credito:cargar_aprobados' %}" class="btn btn-outline-success btn-sm">
@@ -18,20 +22,94 @@
   </div>
 </div>
 
-<!-- Imprimir en lote -->
+<!-- ── Tarjetas de resumen ─────────────────────────────────────────────── -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-sm-3">
+    <div class="card border-0 shadow-sm text-center py-2 px-1">
+      <div class="fw-bold fs-4 text-primary mb-0">{{ stats.total }}</div>
+      <div class="text-muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.04em">Total activos</div>
+    </div>
+  </div>
+  <div class="col-6 col-sm-3">
+    <div class="card border-0 shadow-sm text-center py-2 px-1" style="border-left:3px solid #198754 !important">
+      <div class="fw-bold fs-4 text-success mb-0">{{ stats.aprobados }}</div>
+      <div class="text-muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.04em">Aprobados</div>
+    </div>
+  </div>
+  <div class="col-6 col-sm-3">
+    <div class="card border-0 shadow-sm text-center py-2 px-1" style="border-left:3px solid #ffc107 !important">
+      <div class="fw-bold fs-4 text-warning mb-0">{{ stats.pendientes }}</div>
+      <div class="text-muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.04em">Pendientes comité</div>
+    </div>
+  </div>
+  <div class="col-6 col-sm-3">
+    <div class="card border-0 shadow-sm text-center py-2 px-1" style="border-left:3px solid #dc3545 !important">
+      <div class="fw-bold fs-4 text-danger mb-0">{{ stats.rechazados }}</div>
+      <div class="text-muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.04em">No aprobados</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Filtros ─────────────────────────────────────────────────────────── -->
+<div class="card shadow-sm mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">
+          <i class="bi bi-search me-1 text-muted"></i>Buscar
+        </label>
+        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Cédula o nombre...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">
+          <i class="bi bi-funnel me-1 text-muted"></i>Decisión
+        </label>
+        <select name="decision" class="form-select form-select-sm">
+          <option value="">Todas</option>
+          <option value="APROBAR" {% if decision == 'APROBAR' %}selected{% endif %}>Aprobado</option>
+          <option value="REVISAR" {% if decision == 'REVISAR' %}selected{% endif %}>Revisar</option>
+          <option value="NO APROBADO" {% if decision == 'NO APROBADO' %}selected{% endif %}>No Aprobado</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">
+          <i class="bi bi-calendar me-1 text-muted"></i>Desde
+        </label>
+        <input type="date" name="fecha_desde" value="{{ fecha_desde }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">
+          <i class="bi bi-calendar me-1 text-muted"></i>Hasta
+        </label>
+        <input type="date" name="fecha_hasta" value="{{ fecha_hasta }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100">
+          <i class="bi bi-search me-1"></i>Filtrar
+        </button>
+      </div>
+      <div class="col-md-1">
+        <a href="{% url 'credito:historico' %}" class="btn btn-outline-secondary btn-sm w-100" title="Limpiar filtros">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Imprimir en lote ────────────────────────────────────────────────── -->
 <div class="card shadow-sm mb-3 border-warning">
-  <div class="card-header bg-warning text-dark py-2" style="cursor:pointer" data-bs-toggle="collapse" data-bs-target="#panelLote">
-    <i class="bi bi-printer me-2"></i><strong>Imprimir en Lote</strong>
-    <span class="float-end small fw-normal">Haz clic para expandir</span>
+  <div class="card-header bg-warning bg-opacity-75 text-dark py-2 d-flex justify-content-between align-items-center"
+       style="cursor:pointer" data-bs-toggle="collapse" data-bs-target="#panelLote">
+    <span><i class="bi bi-printer me-2"></i><strong>Imprimir en Lote</strong></span>
+    <span class="small fw-normal text-muted">Haz clic para expandir <i class="bi bi-chevron-down"></i></span>
   </div>
   <div class="collapse" id="panelLote">
     <div class="card-body py-3">
       <div class="row g-3">
-
-        <!-- Por número de evaluación -->
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="border rounded p-3 h-100">
-            <p class="fw-semibold small mb-2"><i class="bi bi-hash me-1"></i>Por número de evaluación</p>
+            <p class="fw-semibold small mb-2"><i class="bi bi-hash me-1 text-muted"></i>Por número de evaluación</p>
             <form action="{% url 'credito:pdf_lote' %}" method="get" target="_blank" class="row g-2">
               <div class="col-5">
                 <label class="form-label small">Desde #</label>
@@ -49,11 +127,9 @@
             </form>
           </div>
         </div>
-
-        <!-- Por rango de fechas -->
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="border rounded p-3 h-100">
-            <p class="fw-semibold small mb-2"><i class="bi bi-calendar-range me-1"></i>Por rango de fechas</p>
+            <p class="fw-semibold small mb-2"><i class="bi bi-calendar-range me-1 text-muted"></i>Por rango de fechas</p>
             <form action="{% url 'credito:pdf_lote' %}" method="get" target="_blank" class="row g-2">
               <div class="col-5">
                 <label class="form-label small">Desde</label>
@@ -71,129 +147,123 @@
             </form>
           </div>
         </div>
-
-        <!-- Por selección en la tabla -->
-        <div class="col-12">
-          <div class="border rounded p-3 d-flex justify-content-between align-items-center">
-            <p class="fw-semibold small mb-0">
-              <i class="bi bi-check2-square me-1"></i>Por selección en la tabla
-              <span class="text-muted fw-normal">— marca los checkboxes de las filas que quieras y haz clic aquí</span>
+        <div class="col-md-4">
+          <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
+            <p class="fw-semibold small mb-2">
+              <i class="bi bi-check2-square me-1 text-muted"></i>Por selección en la tabla
             </p>
+            <p class="small text-muted mb-2">Marca los checkboxes de las filas que quieras.</p>
             <button type="button" id="btnImprimirSeleccion" class="btn btn-warning btn-sm" disabled onclick="imprimirSeleccionados()">
-              <i class="bi bi-printer me-1"></i>Imprimir/Ver seleccionados (<span id="contadorSeleccion">0</span>)
+              <i class="bi bi-printer me-1"></i>Imprimir seleccionados (<span id="contadorSeleccion">0</span>)
             </button>
           </div>
         </div>
-
       </div>
     </div>
   </div>
 </div>
 
-<!-- Filtros -->
-<div class="card shadow-sm mb-3">
-  <div class="card-body py-2">
-    <form method="get" class="row g-2 align-items-end">
-      <div class="col-md-3">
-        <label class="form-label small">Buscar (cédula / nombre)</label>
-        <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="...">
-      </div>
-      <div class="col-md-2">
-        <label class="form-label small">Decisión</label>
-        <select name="decision" class="form-select form-select-sm">
-          <option value="">Todas</option>
-          <option value="APROBAR" {% if decision == 'APROBAR' %}selected{% endif %}>Aprobado</option>
-          <option value="REVISAR" {% if decision == 'REVISAR' %}selected{% endif %}>Revisar</option>
-          <option value="NO APROBADO" {% if decision == 'NO APROBADO' %}selected{% endif %}>No Aprobado</option>
-        </select>
-      </div>
-      <div class="col-md-2">
-        <label class="form-label small">Desde</label>
-        <input type="date" name="fecha_desde" value="{{ fecha_desde }}" class="form-control form-control-sm">
-      </div>
-      <div class="col-md-2">
-        <label class="form-label small">Hasta</label>
-        <input type="date" name="fecha_hasta" value="{{ fecha_hasta }}" class="form-control form-control-sm">
-      </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-primary btn-sm w-100">
-          <i class="bi bi-search me-1"></i>Filtrar
-        </button>
-      </div>
-      <div class="col-md-1">
-        <a href="{% url 'credito:historico' %}" class="btn btn-outline-secondary btn-sm w-100">
-          <i class="bi bi-x"></i>
-        </a>
-      </div>
-    </form>
-  </div>
-</div>
-
+<!-- ── Tabla ───────────────────────────────────────────────────────────── -->
 <div class="card shadow-sm">
   <div class="table-responsive">
-    <table class="table table-hover table-sm mb-0">
-      <thead class="table-dark">
+    <table class="table table-hover table-sm align-middle mb-0" style="font-size:.82rem">
+      <thead style="background:#1e3a5f;color:#fff;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em">
         <tr>
-          <th class="text-center" style="width:30px">
+          <th class="text-center px-2" style="width:30px">
             <input type="checkbox" id="selAll" class="form-check-input" title="Seleccionar todas" onchange="toggleSelAll(this)">
           </th>
-          <th class="text-center">#</th>
-          <th>Fecha</th>
-          <th>Cédula</th>
-          <th>Nombre</th>
-          <th>Modalidad / Tipo</th>
-          <th>Proceso / Área</th>
-          <th class="text-end">Monto</th>
-          <th class="text-center">Plazo</th>
-          <th class="text-center">Score</th>
-          <th class="text-center">Clasificación</th>
-          <th class="text-center">Sug. Herramienta</th>
-          <th class="text-center">Dec. Comité</th>
-          <th>Usuario</th>
-          <th></th>
+          <th class="text-center" style="width:48px">#</th>
+          <th style="min-width:80px">Fecha</th>
+          <th style="min-width:90px">Cédula</th>
+          <th style="min-width:160px">Nombre</th>
+          <th style="min-width:110px">Modalidad</th>
+          <th style="min-width:90px">Área</th>
+          <th class="text-end" style="min-width:90px">Monto</th>
+          <th class="text-center" style="min-width:60px">Plazo</th>
+          <th class="text-center" style="min-width:70px">Score</th>
+          <th class="text-center" style="min-width:90px">Clasificación</th>
+          <th class="text-center" style="min-width:100px">Sug. Herramienta</th>
+          <th class="text-center" style="min-width:120px">Dec. Comité</th>
+          <th style="min-width:110px">Analista</th>
+          <th style="min-width:110px">Autorizó</th>
+          <th class="text-center" style="min-width:100px">Acciones</th>
         </tr>
       </thead>
       <tbody>
         {% for fila in filas %}
         <tr {% if fila.anulado %}class="table-danger opacity-75" title="ANULADA — {{ fila.motivo_anulacion }}"
             {% elif fila.es_historico %}class="table-light"{% endif %}>
-          <td class="text-center">
+
+          <!-- Checkbox -->
+          <td class="text-center px-2">
             {% if fila.pk and not fila.anulado %}
             <input type="checkbox" class="form-check-input sel-fila" value="{{ fila.pk }}" onchange="actualizarSeleccion()">
             {% endif %}
           </td>
-          <td class="text-center small fw-bold">
-            {% if fila.pk %}
-              <span class="{% if fila.anulado %}text-danger text-decoration-line-through{% else %}text-primary{% endif %}">#{{ fila.pk }}</span>
-              {% if fila.anulado %}<span class="badge bg-danger ms-1" style="font-size:.6rem">ANULADA</span>{% endif %}
-            {% else %}<span class="text-muted">—</span>{% endif %}
-          </td>
-          <td class="small text-nowrap {% if fila.anulado %}text-decoration-line-through{% endif %}">{{ fila.fecha|date:"d/m/Y" }}</td>
-          <td class="{% if fila.anulado %}text-decoration-line-through{% endif %}"><code>{{ fila.cedula }}</code></td>
-          <td class="{% if fila.anulado %}text-decoration-line-through text-muted{% endif %}">
-            {{ fila.nombre_completo }}
-            {% if fila.anulado and fila.motivo_anulacion %}
-            <br><small class="text-danger"><i class="bi bi-slash-circle me-1"></i>{{ fila.motivo_anulacion|truncatechars:60 }}</small>
-            {% endif %}
-          </td>
-          <td class="small {% if fila.anulado %}text-muted{% endif %}">{{ fila.modalidad }}</td>
-          <td class="small {% if fila.anulado %}text-muted{% endif %}">{{ fila.proceso }}</td>
-          <td class="text-end {% if fila.anulado %}text-muted text-decoration-line-through{% endif %}">${{ fila.monto|cop }}</td>
-          <td class="text-center small {% if fila.anulado %}text-muted{% endif %}">
-            {% if fila.n_cuotas %}{{ fila.n_cuotas }} meses{% else %}<span class="text-muted">—</span>{% endif %}
-          </td>
-          <td class="text-center fw-bold">
-            {% if fila.score is not None %}{{ fila.score }}{% else %}<span class="text-muted">—</span>{% endif %}
-          </td>
+
+          <!-- # -->
           <td class="text-center">
-            {% if fila.anulado %}
-              <span class="text-muted small">—</span>
-            {% elif fila.clasificacion %}
-              <span class="badge bg-{{ fila.clasificacion_color }}">{{ fila.clasificacion }}</span>
+            {% if fila.pk %}
+              <span class="fw-bold {% if fila.anulado %}text-danger text-decoration-line-through{% else %}text-primary{% endif %}">#{{ fila.pk }}</span>
+              {% if fila.anulado %}<br><span class="badge bg-danger" style="font-size:.6rem">ANULADA</span>{% endif %}
             {% else %}
-              <span class="text-muted small">—</span>
+              <span class="text-muted">—</span>
             {% endif %}
           </td>
+
+          <!-- Fecha -->
+          <td class="text-nowrap {% if fila.anulado %}text-decoration-line-through text-muted{% endif %}">
+            {{ fila.fecha|date:"d/m/Y" }}
+          </td>
+
+          <!-- Cédula -->
+          <td class="{% if fila.anulado %}text-muted{% endif %}">
+            <code class="{% if fila.anulado %}text-decoration-line-through{% endif %}">{{ fila.cedula }}</code>
+          </td>
+
+          <!-- Nombre -->
+          <td class="{% if fila.anulado %}text-muted{% endif %}">
+            <span class="{% if fila.anulado %}text-decoration-line-through{% endif %}">{{ fila.nombre_completo }}</span>
+            {% if fila.anulado and fila.motivo_anulacion %}
+              <br><small class="text-danger"><i class="bi bi-slash-circle me-1"></i>{{ fila.motivo_anulacion|truncatechars:50 }}</small>
+            {% endif %}
+          </td>
+
+          <!-- Modalidad -->
+          <td class="{% if fila.anulado %}text-muted{% endif %}">{{ fila.modalidad }}</td>
+
+          <!-- Área -->
+          <td class="{% if fila.anulado %}text-muted{% endif %}">{{ fila.proceso }}</td>
+
+          <!-- Monto -->
+          <td class="text-end {% if fila.anulado %}text-muted text-decoration-line-through{% endif %}">
+            ${{ fila.monto|cop }}
+          </td>
+
+          <!-- Plazo -->
+          <td class="text-center {% if fila.anulado %}text-muted{% endif %}">
+            {% if fila.n_cuotas %}{{ fila.n_cuotas }}<span class="text-muted"> m</span>{% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+
+          <!-- Score -->
+          <td class="text-center">
+            {% if fila.score is not None %}
+              <span class="fw-bold">{{ fila.score }}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+
+          <!-- Clasificación -->
+          <td class="text-center">
+            {% if fila.anulado or not fila.clasificacion %}
+              <span class="text-muted">—</span>
+            {% else %}
+              <span class="badge bg-{{ fila.clasificacion_color }}">{{ fila.clasificacion }}</span>
+            {% endif %}
+          </td>
+
+          <!-- Sug. Herramienta -->
           <td class="text-center">
             {% if fila.anulado %}
               <span class="badge bg-secondary">ANULADA</span>
@@ -205,37 +275,63 @@
               </span>
             {% endif %}
           </td>
+
+          <!-- Dec. Comité -->
           <td class="text-center">
             {% if fila.anulado %}
-              <span class="text-muted small">—</span>
+              <span class="text-muted">—</span>
             {% elif fila.decision_comite %}
-              <span class="badge bg-{{ fila.decision_comite_color }}">
-                {% if fila.decision_comite|slice:":8" == "Aprobado" %}APROBADO
-                {% elif fila.decision_comite|slice:":11" == "No aprobado" %}NO APROBADO
-                {% else %}{{ fila.decision_comite|slice:":12" }}{% endif %}
+              {% with dc=fila.decision_comite %}
+              <span class="badge bg-{{ fila.decision_comite_color }}"
+                    title="{{ dc }}" data-bs-toggle="tooltip" data-bs-placement="top">
+                {% if dc|slice:":8" == "Aprobado" %}APROBADO
+                {% elif dc|slice:":11" == "No aprobado" or dc|slice:":9" == "Rechazado" %}NO APROBADO
+                {% elif "estudio" in dc or "Pendiente" in dc or "corrección" in dc %}PENDIENTE
+                {% else %}{{ dc|slice:":10" }}{% endif %}
               </span>
+              {% endwith %}
             {% elif not fila.es_historico and fila.pk %}
               <span class="badge bg-light text-secondary border">Pendiente</span>
             {% else %}
-              <span class="text-muted small">—</span>
+              <span class="text-muted">—</span>
             {% endif %}
           </td>
-          <td class="small {% if fila.anulado %}text-muted{% endif %}">
+
+          <!-- Analista (creó la evaluación) -->
+          <td class="{% if fila.anulado %}text-muted{% endif %}">
             {{ fila.usuario }}
             {% if fila.anulado and fila.anulado_por_nombre %}
-            <br><small class="text-danger">Anuló: {{ fila.anulado_por_nombre }}</small>
+              <br><small class="text-danger"><i class="bi bi-person-x me-1"></i>Anuló: {{ fila.anulado_por_nombre }}</small>
             {% endif %}
           </td>
-          <td class="text-nowrap">
+
+          <!-- Autorizó (registró la decisión) -->
+          <td>
+            {% if fila.autorizador %}
+              <span class="text-success fw-semibold">{{ fila.autorizador }}</span>
+            {% elif fila.es_historico %}
+              <span class="text-muted small fst-italic">Histórico</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+
+          <!-- Acciones -->
+          <td class="text-center text-nowrap">
             {% if fila.pk %}
-            <a href="{% url 'credito:detalle' fila.pk %}" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+            <a href="{% url 'credito:detalle' fila.pk %}"
+               class="btn btn-sm btn-outline-primary" title="Ver detalle">
               <i class="bi bi-eye"></i>
             </a>
-            {% if user.es_admin and not fila.anulado %}
-            <a href="{% url 'credito:evaluacion_editar' fila.pk %}" class="btn btn-sm btn-outline-warning" title="Editar">
+            {% if fila.puede_editar %}
+            <a href="{% url 'credito:evaluacion_editar' fila.pk %}"
+               class="btn btn-sm btn-outline-warning" title="Editar">
               <i class="bi bi-pencil"></i>
             </a>
-            <a href="{% url 'credito:evaluacion_eliminar' fila.pk %}" class="btn btn-sm btn-outline-danger" title="Anular">
+            {% endif %}
+            {% if fila.puede_anular %}
+            <a href="{% url 'credito:evaluacion_eliminar' fila.pk %}"
+               class="btn btn-sm btn-outline-danger" title="Anular">
               <i class="bi bi-slash-circle"></i>
             </a>
             {% endif %}
@@ -243,17 +339,36 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="15" class="text-center text-muted py-4">
-          <i class="bi bi-inbox fs-3 d-block mb-2"></i>No hay registros.
-        </td></tr>
+        <tr>
+          <td colspan="16" class="text-center text-muted py-5">
+            <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+            <strong>No hay registros.</strong><br>
+            <small>Ajusta los filtros o crea una nueva evaluación.</small>
+          </td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-</div>
-<div class="text-muted small mt-2">
-  {{ filas|length }} registro(s) mostrados.
-  {% if filas %}<span class="ms-2 text-info"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Fondo gris = cargado masivamente desde Excel</span>{% endif %}
+
+  <!-- Footer de la tabla -->
+  <div class="card-footer bg-transparent d-flex justify-content-between align-items-center py-2">
+    <small class="text-muted">
+      <i class="bi bi-list-ul me-1"></i>
+      {{ filas|length }} registro(s) mostrados
+      {% if stats.anulados and user.es_admin %}
+        · <span class="text-danger">{{ stats.anulados }} anulada(s)</span>
+      {% endif %}
+    </small>
+    {% if filas %}
+    <small class="text-muted">
+      <span class="me-3">
+        <span class="badge bg-light text-secondary border me-1" style="width:10px;height:10px;padding:0;border-radius:2px;display:inline-block"></span>
+        Fondo gris = cargado desde Excel
+      </span>
+    </small>
+    {% endif %}
+  </div>
 </div>
 
 <script>
@@ -263,7 +378,6 @@ function actualizarSeleccion() {
   const marcados = document.querySelectorAll('.sel-fila:checked');
   document.getElementById('contadorSeleccion').textContent = marcados.length;
   document.getElementById('btnImprimirSeleccion').disabled = marcados.length === 0;
-
   const todas = document.querySelectorAll('.sel-fila');
   document.getElementById('selAll').checked = todas.length > 0 && marcados.length === todas.length;
 }
@@ -276,8 +390,14 @@ function toggleSelAll(origen) {
 function imprimirSeleccionados() {
   const pks = Array.from(document.querySelectorAll('.sel-fila:checked')).map(el => el.value);
   if (pks.length === 0) return;
-  const params = pks.map(pk => 'pks=' + encodeURIComponent(pk)).join('&');
-  window.open(URL_PDF_LOTE + '?' + params, '_blank');
+  window.open(URL_PDF_LOTE + '?' + pks.map(pk => 'pks=' + pk).join('&'), '_blank');
 }
+
+// Activar tooltips de Bootstrap en los badges de decisión
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+    new bootstrap.Tooltip(el);
+  });
+});
 </script>
 {% endblock %}

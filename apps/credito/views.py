@@ -419,7 +419,9 @@ def historico(request):
     fecha_hasta = request.GET.get('fecha_hasta', '')
 
     # ── Evaluaciones formales ──────────────────────────────────────────────
-    qs_ev = EvaluacionCredito.objects.select_related('evaluado_por', 'modalidad', 'anulado_por')
+    qs_ev = EvaluacionCredito.objects.select_related(
+        'evaluado_por', 'modalidad', 'anulado_por', 'registrado_por_comite'
+    )
     # Admin ve anuladas (para trazabilidad de consecutivos); otros usuarios no las ven
     if not request.user.es_admin:
         qs_ev = qs_ev.filter(anulado=False)
@@ -449,6 +451,7 @@ def historico(request):
             'decision_color': ev.decision_color,
             'decision_comite': ev.decision_comite,
             'decision_comite_color': ev.decision_comite_color,
+            'autorizador': (ev.registrado_por_comite.get_full_name() or ev.registrado_por_comite.username) if ev.registrado_por_comite else '',
             'usuario': ev.evaluado_por.get_full_name() or ev.evaluado_por.username,
             'pk': ev.pk,
             'es_historico': False,
@@ -456,6 +459,8 @@ def historico(request):
             'motivo_anulacion': ev.motivo_anulacion,
             'anulado_por_nombre': (ev.anulado_por.get_full_name() or ev.anulado_por.username) if ev.anulado_por else '',
             'fecha_anulacion': ev.fecha_anulacion,
+            'puede_editar': _puede_modificar(request.user, ev) and not ev.anulado,
+            'puede_anular': _puede_modificar(request.user, ev) and not ev.anulado,
         })
 
     # ── Préstamos históricos importados (solo si no se filtra por RECHAZAR/REVISAR) ──
@@ -485,6 +490,7 @@ def historico(request):
                 'decision_color': 'success',
                 'decision_comite': '',
                 'decision_comite_color': None,
+                'autorizador': '',
                 'usuario': 'Administrador',
                 'pk': None,
                 'es_historico': True,
@@ -492,10 +498,32 @@ def historico(request):
                 'motivo_anulacion': '',
                 'anulado_por_nombre': '',
                 'fecha_anulacion': None,
+                'puede_editar': False,
+                'puede_anular': False,
             })
 
-    # Ordenar por fecha descendente y limitar
+    # Ordenar por fecha descendente
     filas.sort(key=lambda x: x['fecha'], reverse=True)
+
+    # ── Stats (sobre la lista completa antes de paginar) ──────────────────
+    def _cat_comite(dc):
+        if not dc:
+            return 'pendiente'
+        dl = dc.lower()
+        if dl.startswith('aprobado'):
+            return 'aprobado'
+        if 'rechazado' in dl or dl.startswith('no aprobado'):
+            return 'rechazado'
+        return 'otro'
+
+    activas = [f for f in filas if not f['anulado']]
+    stats = {
+        'total': len(activas),
+        'aprobados': sum(1 for f in activas if _cat_comite(f['decision_comite']) == 'aprobado'),
+        'rechazados': sum(1 for f in activas if _cat_comite(f['decision_comite']) == 'rechazado'),
+        'pendientes': sum(1 for f in activas if not f['es_historico'] and not f['decision_comite']),
+        'anulados': sum(1 for f in filas if f['anulado']),
+    }
 
     return render(request, 'credito/historico.html', {
         'filas': filas[:300],
@@ -503,6 +531,7 @@ def historico(request):
         'decision': decision,
         'fecha_desde': fecha_desde,
         'fecha_hasta': fecha_hasta,
+        'stats': stats,
     })
 
 
