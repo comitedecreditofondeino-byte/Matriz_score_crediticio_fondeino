@@ -183,14 +183,20 @@
       </div>
       <div class="card-body">
         <div class="row g-2">
-          <div class="col-6">
-            <label class="form-label small fw-semibold">Saldo Aportes Acumulados</label>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Saldo Aportes</label>
             <div class="input-group">
               <span class="input-group-text">$</span>{{ form.saldo_aportes }}
             </div>
           </div>
-          <div class="col-6">
-            <label class="form-label small fw-semibold">Saldo Ahorros Acumulados</label>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Saldo Ahorros Permanentes</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>{{ form.saldo_ahorros_permanentes }}
+            </div>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Saldo Ahorro</label>
             <div class="input-group">
               <span class="input-group-text">$</span>{{ form.saldo_ahorros }}
             </div>
@@ -576,8 +582,9 @@ function calcularPreview() {
   const tieneCred = document.getElementById('id_tiene_credito_activo').value === 'SI';
   const pctCap  = calcularPctCapitalPagado();
   const garAp   = parseFloat(document.getElementById('id_saldo_aportes').value) || 0;
+  const garAhP  = parseFloat(document.getElementById('id_saldo_ahorros_permanentes').value) || 0;
   const garAh   = parseFloat(document.getElementById('id_saldo_ahorros').value) || 0;
-  const garTotal = garAp + garAh;
+  const garTotal = garAp + garAhP + garAh;
 
   // DataCrédito con regla por categoría
   const sDC_raw = dc >= 700 ? 25 : dc >= 500 ? 15 : dc >= 300 ? 8 : 0;
@@ -719,7 +726,7 @@ const inputs = ['id_salario_bruto','id_monto_solicitado','id_n_cuotas','id_punta
   'id_antiguedad_meses','id_tipo_vinculacion','id_tiene_credito_activo',
   'id_valor_inicial_credito_activo','id_saldo_credito_activo',
   'id_es_refinanciacion','id_cuota_credito_refinanciar',
-  'id_cuota_aporte','id_cuota_ahorro','id_cuota_credianticipo','id_saldo_aportes','id_saldo_ahorros'];
+  'id_cuota_aporte','id_cuota_ahorro','id_cuota_credianticipo','id_saldo_aportes','id_saldo_ahorros_permanentes','id_saldo_ahorros'];
 inputs.forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', calcularPreview);

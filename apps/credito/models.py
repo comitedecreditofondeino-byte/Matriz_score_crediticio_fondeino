@@ -182,6 +182,7 @@ class EvaluacionCredito(models.Model):
 
     # Garantías
     saldo_aportes = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    saldo_ahorros_permanentes = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     saldo_ahorros = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 
     # Condiciones del crédito

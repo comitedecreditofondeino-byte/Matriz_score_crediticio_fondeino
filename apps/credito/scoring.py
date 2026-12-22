@@ -414,8 +414,10 @@ def evaluar_credito(datos: dict, cfg: dict) -> dict:
     validacion = calcular_validacion(sn, mv, cuotas_para_mv)
 
     aportes_ac = float(datos.get('saldo_aportes', 0))
+    ahorros_perm_ac = float(datos.get('saldo_ahorros_permanentes', 0))
     ahorros_ac = float(datos.get('saldo_ahorros', 0))
-    garantias = calcular_cobertura_garantias(aportes_ac, ahorros_ac, monto)
+    # Solo aportes y ahorros permanentes son garantía real (no retirables libremente)
+    garantias = calcular_cobertura_garantias(aportes_ac, ahorros_perm_ac, monto)
 
     # Scores
     puntaje_dc = int(datos['puntaje_datacredito'])

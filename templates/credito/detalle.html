@@ -128,7 +128,20 @@
           {% else %}
           <tr><td class="bg-light">Cuotas Otras Entidades <i class="bi bi-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Suma de cuotas mensuales con bancos u otras entidades financieras externas a FONDEINO."></i></td><td class="text-end">${{ ev.cuotas_otras_entidades|cop }}</td></tr>
           {% endif %}
-          <tr><td class="bg-light">Cuotas FONDEINO Actuales <i class="bi bi-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Cuotas de aportes y ahorros que ya paga actualmente con FONDEINO, antes de este crédito."></i></td><td class="text-end">${{ ev.cuota_aporte|cop }}</td></tr>
+          <tr>
+            <td class="bg-light">
+              Cuota Aporte FONDEINO
+              <i class="bi bi-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Cuota de aportes que ya descuenta mensualmente con FONDEINO."></i>
+            </td>
+            <td class="text-end">${{ ev.cuota_aporte|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">
+              Cuota Ahorro FONDEINO
+              <i class="bi bi-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Cuota de ahorro mensual que ya descuenta con FONDEINO."></i>
+            </td>
+            <td class="text-end">${{ ev.cuota_ahorro|cop }}</td>
+          </tr>
           <tr>
             <td class="bg-light">
               Cuota Nueva Estimada ({{ ev.modalidad.nombre }})
@@ -250,6 +263,37 @@
             <td class="text-end fw-bold">${{ ev.cuota_credito_refinanciar|cop }}</td>
           </tr>
           {% endif %}
+        </table>
+      </div>
+    </div>
+
+    <!-- Garantías acumuladas -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-secondary text-white py-2"><strong>Garantías Acumuladas</strong></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tr>
+            <td class="bg-light">Saldo Aportes</td>
+            <td class="text-end fw-bold">${{ ev.saldo_aportes|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">
+              Saldo Ahorros Permanentes
+              <i class="bi bi-lock-fill text-muted ms-1" style="font-size:.7rem" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Ahorros permanentes: no retirables libremente. Se usan como garantía en el scoring."></i>
+            </td>
+            <td class="text-end fw-bold">${{ ev.saldo_ahorros_permanentes|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">
+              Saldo Ahorro
+              <i class="bi bi-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Ahorro libre: referencia informativa. No se incluye en el cálculo de garantías del scoring."></i>
+            </td>
+            <td class="text-end">${{ ev.saldo_ahorros|cop }}</td>
+          </tr>
+          <tr class="table-secondary">
+            <td><strong>Total Garantías (scoring)</strong> <small class="text-muted">aportes + permanentes</small></td>
+            <td class="text-end fw-bold">${{ total_garantias|cop }}</td>
+          </tr>
         </table>
       </div>
     </div>

@@ -174,6 +174,7 @@ def evaluacion(request):
             'cuota_ahorro': float(cd.get('cuota_ahorro') or 0),
             'cuota_credianticipo': float(cd.get('cuota_credianticipo') or 0),
             'saldo_aportes': float(cd.get('saldo_aportes') or 0),
+            'saldo_ahorros_permanentes': float(cd.get('saldo_ahorros_permanentes') or 0),
             'saldo_ahorros': float(cd.get('saldo_ahorros') or 0),
             'monto_solicitado': cd['monto_solicitado'],
             'n_cuotas': cd['n_cuotas'],
@@ -215,6 +216,7 @@ def evaluacion(request):
             cuota_ahorro=float(cd.get('cuota_ahorro') or 0),
             cuota_credianticipo=float(cd.get('cuota_credianticipo') or 0),
             saldo_aportes=float(cd.get('saldo_aportes') or 0),
+            saldo_ahorros_permanentes=float(cd.get('saldo_ahorros_permanentes') or 0),
             saldo_ahorros=float(cd.get('saldo_ahorros') or 0),
             modalidad=modalidad,
             fecha_desembolso=cd['fecha_desembolso'],
@@ -314,7 +316,7 @@ def evaluacion_pdf(request, pk):
     seguro = calcular_seguro(monto_pdf)
     cuota_nueva = calcular_pmt(monto_pdf, tasa_pdf, ev.n_cuotas) + seguro
     plan = generar_plan_pagos(monto_pdf, tasa_pdf, ev.n_cuotas, ev.fecha_desembolso, seguro)
-    total_garantias = float(ev.saldo_aportes) + float(ev.saldo_ahorros)
+    total_garantias = float(ev.saldo_aportes) + float(ev.saldo_ahorros_permanentes)
     return render(request, 'credito/evaluacion_pdf.html', {
         'ev': ev,
         'plan': plan,
@@ -361,7 +363,7 @@ def evaluacion_pdf_lote(request):
             'ev': ev,
             'cuota_nueva': calcular_pmt(monto, tasa, ev.n_cuotas) + seguro,
             'plan': generar_plan_pagos(monto, tasa, ev.n_cuotas, ev.fecha_desembolso, seguro),
-            'total_garantias': float(ev.saldo_aportes) + float(ev.saldo_ahorros),
+            'total_garantias': float(ev.saldo_aportes) + float(ev.saldo_ahorros_permanentes),
         })
 
     return render(request, 'credito/evaluacion_pdf_lote.html', {
@@ -418,6 +420,7 @@ def detalle(request, pk):
         'puede_aprobar': puede_aprobar,
         'pk_anterior': pk_anterior,
         'pk_siguiente': pk_siguiente,
+        'total_garantias': float(ev.saldo_aportes) + float(ev.saldo_ahorros_permanentes),
     })
 
 
@@ -655,6 +658,7 @@ def evaluacion_editar(request, pk):
         'cuota_ahorro': ev.cuota_ahorro,
         'cuota_credianticipo': ev.cuota_credianticipo,
         'saldo_aportes': ev.saldo_aportes,
+        'saldo_ahorros_permanentes': ev.saldo_ahorros_permanentes,
         'saldo_ahorros': ev.saldo_ahorros,
         'modalidad': ev.modalidad,
         'fecha_desembolso': ev.fecha_desembolso,
@@ -682,6 +686,7 @@ def evaluacion_editar(request, pk):
             'cuota_ahorro': float(cd.get('cuota_ahorro') or 0),
             'cuota_credianticipo': float(cd.get('cuota_credianticipo') or 0),
             'saldo_aportes': float(cd.get('saldo_aportes') or 0),
+            'saldo_ahorros_permanentes': float(cd.get('saldo_ahorros_permanentes') or 0),
             'saldo_ahorros': float(cd.get('saldo_ahorros') or 0),
             'monto_solicitado': cd['monto_solicitado'],
             'n_cuotas': cd['n_cuotas'],
@@ -716,6 +721,7 @@ def evaluacion_editar(request, pk):
         ev.cuota_ahorro = float(cd.get('cuota_ahorro') or 0)
         ev.cuota_credianticipo = float(cd.get('cuota_credianticipo') or 0)
         ev.saldo_aportes = float(cd.get('saldo_aportes') or 0)
+        ev.saldo_ahorros_permanentes = float(cd.get('saldo_ahorros_permanentes') or 0)
         ev.saldo_ahorros = float(cd.get('saldo_ahorros') or 0)
         ev.modalidad = modalidad
         ev.fecha_desembolso = cd['fecha_desembolso']

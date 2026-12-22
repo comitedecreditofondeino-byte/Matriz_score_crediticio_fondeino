@@ -173,7 +173,19 @@
           {% endif %}
           <tr><td class="bg-light">Cuota Aporte FONDEINO</td><td class="text-right">${{ ev.cuota_aporte|cop }}</td></tr>
           <tr><td class="bg-light">Cuota Ahorro FONDEINO</td><td class="text-right">${{ ev.cuota_ahorro|cop }}</td></tr>
+          {% if ev.cuota_credianticipo %}
+          <tr>
+            <td class="bg-light">Cuota Credianticipo/Crediprima <span style="color:#888;font-size:9px">(excluida del MV)</span></td>
+            <td class="text-right">${{ ev.cuota_credianticipo|cop }}</td>
+          </tr>
+          {% endif %}
           <tr><td class="bg-light">Cuota Nueva Estimada ({{ ev.modalidad.nombre }})</td><td class="text-right fw-bold">${{ cuota_nueva|cop }}</td></tr>
+          {% if ev.es_refinanciacion %}
+          <tr>
+            <td class="bg-light" style="color:#888">(-) Cuota anterior excluida del MV <span style="font-size:9px">(refinanciación)</span></td>
+            <td class="text-right" style="color:#888">-${{ ev.cuota_credito_refinanciar|cop }}</td>
+          </tr>
+          {% endif %}
           <tr><td class="bg-light"><strong>Total Cuotas</strong></td><td class="text-right fw-bold">${{ ev.total_cuotas|cop }}</td></tr>
         </table>
       </div>
@@ -202,9 +214,10 @@
       <div class="card" style="margin-bottom:8px">
         <div class="card-header hdr-gray">Garantías / Aportes del Asociado</div>
         <table>
-          <tr><td class="bg-light">Saldo Aportes Acumulados</td><td class="text-right fw-bold">${{ ev.saldo_aportes|cop }}</td></tr>
-          <tr><td class="bg-light">Saldo Ahorros Acumulados</td><td class="text-right fw-bold">${{ ev.saldo_ahorros|cop }}</td></tr>
-          <tr><td class="bg-light"><strong>Total Garantías</strong></td><td class="text-right fw-bold">${{ total_garantias|cop }}</td></tr>
+          <tr><td class="bg-light">Saldo Aportes</td><td class="text-right fw-bold">${{ ev.saldo_aportes|cop }}</td></tr>
+          <tr><td class="bg-light">Saldo Ahorros Permanentes <span style="color:#888;font-size:9px">(no retirables)</span></td><td class="text-right fw-bold">${{ ev.saldo_ahorros_permanentes|cop }}</td></tr>
+          <tr><td class="bg-light">Saldo Ahorro <span style="color:#888;font-size:9px">(referencia)</span></td><td class="text-right">${{ ev.saldo_ahorros|cop }}</td></tr>
+          <tr><td class="bg-light"><strong>Total Garantías (scoring)</strong></td><td class="text-right fw-bold">${{ total_garantias|cop }}</td></tr>
         </table>
       </div>
 
