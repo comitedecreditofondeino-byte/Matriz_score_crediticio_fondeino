@@ -172,6 +172,7 @@ def evaluacion(request):
             'cuotas_otras_entidades': float(cd.get('cuotas_otras_entidades') or 0),
             'cuota_aporte': float(cd.get('cuota_aporte') or 0),
             'cuota_ahorro': float(cd.get('cuota_ahorro') or 0),
+            'cuota_credianticipo': float(cd.get('cuota_credianticipo') or 0),
             'saldo_aportes': float(cd.get('saldo_aportes') or 0),
             'saldo_ahorros': float(cd.get('saldo_ahorros') or 0),
             'monto_solicitado': cd['monto_solicitado'],
@@ -212,6 +213,7 @@ def evaluacion(request):
             otras_obligaciones=otras_lista,
             cuota_aporte=float(cd.get('cuota_aporte') or 0),
             cuota_ahorro=float(cd.get('cuota_ahorro') or 0),
+            cuota_credianticipo=float(cd.get('cuota_credianticipo') or 0),
             saldo_aportes=float(cd.get('saldo_aportes') or 0),
             saldo_ahorros=float(cd.get('saldo_ahorros') or 0),
             modalidad=modalidad,
@@ -651,6 +653,7 @@ def evaluacion_editar(request, pk):
         'cuotas_otras_entidades': ev.cuotas_otras_entidades,
         'cuota_aporte': ev.cuota_aporte,
         'cuota_ahorro': ev.cuota_ahorro,
+        'cuota_credianticipo': ev.cuota_credianticipo,
         'saldo_aportes': ev.saldo_aportes,
         'saldo_ahorros': ev.saldo_ahorros,
         'modalidad': ev.modalidad,
@@ -677,6 +680,7 @@ def evaluacion_editar(request, pk):
             'cuotas_otras_entidades': total_otras,
             'cuota_aporte': float(cd.get('cuota_aporte') or 0),
             'cuota_ahorro': float(cd.get('cuota_ahorro') or 0),
+            'cuota_credianticipo': float(cd.get('cuota_credianticipo') or 0),
             'saldo_aportes': float(cd.get('saldo_aportes') or 0),
             'saldo_ahorros': float(cd.get('saldo_ahorros') or 0),
             'monto_solicitado': cd['monto_solicitado'],
@@ -710,6 +714,7 @@ def evaluacion_editar(request, pk):
         ev.otras_obligaciones = otras_lista
         ev.cuota_aporte = float(cd.get('cuota_aporte') or 0)
         ev.cuota_ahorro = float(cd.get('cuota_ahorro') or 0)
+        ev.cuota_credianticipo = float(cd.get('cuota_credianticipo') or 0)
         ev.saldo_aportes = float(cd.get('saldo_aportes') or 0)
         ev.saldo_ahorros = float(cd.get('saldo_ahorros') or 0)
         ev.modalidad = modalidad

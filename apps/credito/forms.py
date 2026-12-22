@@ -71,6 +71,9 @@ class EvaluacionForm(forms.Form):
     cuota_ahorro = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, initial=0, required=False,
                                       widget=forms.NumberInput(attrs={'class': INPUT, 'step': 'any',
                                                                       'id': 'id_cuota_ahorro'}))
+    cuota_credianticipo = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, initial=0, required=False,
+                                             widget=forms.NumberInput(attrs={'class': INPUT, 'step': 'any',
+                                                                             'id': 'id_cuota_credianticipo'}))
 
     # Garantías acumuladas
     saldo_aportes = forms.DecimalField(max_digits=14, decimal_places=2, min_value=0, initial=0, required=False,
@@ -101,6 +104,7 @@ class EvaluacionForm(forms.Form):
         cd = super().clean()
         cd.setdefault('cuota_aporte', 0)
         cd.setdefault('cuota_ahorro', 0)
+        cd.setdefault('cuota_credianticipo', 0)
         cd.setdefault('saldo_aportes', 0)
         cd.setdefault('saldo_ahorros', 0)
         cd.setdefault('valor_inicial_credito_activo', 0)

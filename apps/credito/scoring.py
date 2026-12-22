@@ -392,6 +392,7 @@ def evaluar_credito(datos: dict, cfg: dict) -> dict:
     cuotas_otras = float(datos.get('cuotas_otras_entidades', 0))
     cuota_aporte = float(datos.get('cuota_aporte', 0))
     cuota_ahorro = float(datos.get('cuota_ahorro', 0))
+    cuota_credianticipo = float(datos.get('cuota_credianticipo', 0))
 
     oblig = calcular_obligaciones(cuotas_otras, cuota_aporte, cuota_ahorro,
                                   monto, tasa_mensual, n_cuotas)
@@ -406,6 +407,9 @@ def evaluar_credito(datos: dict, cfg: dict) -> dict:
         cuotas_para_mv = max(0.0, oblig['total_cuotas'] - cuota_refinanciar)
     else:
         cuotas_para_mv = oblig['total_cuotas']
+
+    # Credianticipo activo: se recupera de la prima semestral, no del salario mensual
+    cuotas_para_mv = max(0.0, cuotas_para_mv - cuota_credianticipo)
 
     validacion = calcular_validacion(sn, mv, cuotas_para_mv)
 

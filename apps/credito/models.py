@@ -175,6 +175,10 @@ class EvaluacionCredito(models.Model):
     # Descuentos FONDEINO
     cuota_aporte = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     cuota_ahorro = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    cuota_credianticipo = models.DecimalField(
+        max_digits=14, decimal_places=2, default=0,
+        help_text='Cuota del credianticipo activo de FONDEINO. Se recupera de la prima semestral — no cuenta para el mínimo vital mensual.'
+    )
 
     # Garantías
     saldo_aportes = models.DecimalField(max_digits=14, decimal_places=2, default=0)

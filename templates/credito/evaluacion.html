@@ -159,6 +159,19 @@
               <span class="input-group-text">$</span>{{ form.cuota_ahorro }}
             </div>
           </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">
+              Cuota Credianticipo / Crediprima activo
+              <span class="badge bg-info text-dark ms-1" style="font-size:.65rem">No cuenta para el MV</span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>{{ form.cuota_credianticipo }}
+            </div>
+            <div class="form-text">
+              <i class="bi bi-info-circle me-1"></i>
+              Si tiene un credianticipo o crediprima activo, ingrese aquí su cuota mensual. Se excluye del cálculo del mínimo vital porque se recupera de la prima semestral.
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -532,6 +545,7 @@ function calcularPreview() {
   const otras   = totalOtrasEntidades();
   const aporte  = parseFloat(document.getElementById('id_cuota_aporte').value) || 0;
   const ahorro  = parseFloat(document.getElementById('id_cuota_ahorro').value) || 0;
+  const credianticipo = parseFloat(document.getElementById('id_cuota_credianticipo').value) || 0;
 
   // ── Reglas por categoría ──
   const exentaMV    = categoriaModalidad === 'ANTICIPO_PRIMA';
@@ -541,6 +555,7 @@ function calcularPreview() {
 
   // Anticipo Prima: cuota excluida del MV
   // Refinanciación: cuota anterior se cancela, solo cuenta la nueva (neto)
+  // Credianticipo/Crediprima: se recupera de la prima semestral, no del salario mensual
   let cuotasParaMV;
   if (exentaMV) {
     cuotasParaMV = otras + aporte + ahorro;
@@ -549,6 +564,7 @@ function calcularPreview() {
   } else {
     cuotasParaMV = otras + aporte + ahorro + cuotaBase;
   }
+  cuotasParaMV = Math.max(0, cuotasParaMV - credianticipo);
   const totalCuotas   = otras + aporte + ahorro + cuotaBase; // para mostrar cuota total real
   const disponible    = mv - cuotasParaMV;
   const pctEnd        = neto > 0 ? cuotasParaMV / neto : 0;
@@ -703,7 +719,7 @@ const inputs = ['id_salario_bruto','id_monto_solicitado','id_n_cuotas','id_punta
   'id_antiguedad_meses','id_tipo_vinculacion','id_tiene_credito_activo',
   'id_valor_inicial_credito_activo','id_saldo_credito_activo',
   'id_es_refinanciacion','id_cuota_credito_refinanciar',
-  'id_cuota_aporte','id_cuota_ahorro','id_saldo_aportes','id_saldo_ahorros'];
+  'id_cuota_aporte','id_cuota_ahorro','id_cuota_credianticipo','id_saldo_aportes','id_saldo_ahorros'];
 inputs.forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', calcularPreview);
