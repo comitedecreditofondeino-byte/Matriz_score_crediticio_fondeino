@@ -52,6 +52,7 @@
   .bg-light { background: #f9fafb; }
   .text-green { color: #16a34a; }
   .text-red   { color: #dc2626; }
+  .text-amber { color: #d97706; }
 
   /* Progress bar */
   .progress-wrap { padding: 8px 10px; }
@@ -204,6 +205,43 @@
           <tr><td class="bg-light">Saldo Aportes Acumulados</td><td class="text-right fw-bold">${{ ev.saldo_aportes|cop }}</td></tr>
           <tr><td class="bg-light">Saldo Ahorros Acumulados</td><td class="text-right fw-bold">${{ ev.saldo_ahorros|cop }}</td></tr>
           <tr><td class="bg-light"><strong>Total Garantías</strong></td><td class="text-right fw-bold">${{ total_garantias|cop }}</td></tr>
+        </table>
+      </div>
+
+      <!-- Crédito activo FONDEINO -->
+      <div class="card" style="margin-bottom:8px">
+        <div class="card-header hdr-gray">Crédito Activo FONDEINO</div>
+        <table>
+          <tr>
+            <td class="bg-light">Tiene crédito activo</td>
+            <td class="text-right fw-bold {% if ev.tiene_credito_activo %}text-amber{% endif %}">
+              {% if ev.tiene_credito_activo %}SÍ{% else %}NO{% endif %}
+            </td>
+          </tr>
+          {% if ev.tiene_credito_activo %}
+          <tr>
+            <td class="bg-light">Valor Inicial del Crédito</td>
+            <td class="text-right">${{ ev.valor_inicial_credito_activo|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">Valor Pagado</td>
+            <td class="text-right">${{ ev.valor_inicial_credito_activo|sub:ev.saldo_credito_activo|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">Saldo Pendiente</td>
+            <td class="text-right fw-bold">${{ ev.saldo_credito_activo|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">% Capital Pagado</td>
+            <td class="text-right fw-bold">{% widthratio ev.pct_capital_pagado 1 100 %}%</td>
+          </tr>
+          {% endif %}
+          {% if ev.cuota_credianticipo %}
+          <tr>
+            <td class="bg-light" style="font-size:10px">Cuota Credianticipo/Crediprima <span style="color:#888">(excluida del MV)</span></td>
+            <td class="text-right">${{ ev.cuota_credianticipo|cop }}</td>
+          </tr>
+          {% endif %}
         </table>
       </div>
 

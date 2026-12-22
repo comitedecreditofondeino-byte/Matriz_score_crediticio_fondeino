@@ -18,6 +18,11 @@ def mul(value, arg):
 
 
 @register.filter
+def sub(value, arg):
+    return float(value) - float(arg)
+
+
+@register.filter
 def pct(value):
     return f"{float(value) * 100:.2f}%"
 
