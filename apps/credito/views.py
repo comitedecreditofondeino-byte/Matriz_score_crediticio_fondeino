@@ -317,12 +317,19 @@ def evaluacion_pdf(request, pk):
     cuota_nueva = calcular_pmt(monto_pdf, tasa_pdf, ev.n_cuotas) + seguro
     plan = generar_plan_pagos(monto_pdf, tasa_pdf, ev.n_cuotas, ev.fecha_desembolso, seguro)
     total_garantias = float(ev.saldo_aportes) + float(ev.saldo_ahorros_permanentes)
+    qs_nav = EvaluacionCredito.objects.all()
+    if not request.user.es_admin:
+        qs_nav = qs_nav.filter(anulado=False)
+    pk_anterior = qs_nav.filter(pk__lt=ev.pk).order_by('-pk').values_list('pk', flat=True).first()
+    pk_siguiente = qs_nav.filter(pk__gt=ev.pk).order_by('pk').values_list('pk', flat=True).first()
     return render(request, 'credito/evaluacion_pdf.html', {
         'ev': ev,
         'plan': plan,
         'cuota_nueva': cuota_nueva,
         'hoy': timezone.localtime().strftime('%d/%m/%Y %H:%M'),
         'total_garantias': total_garantias,
+        'pk_anterior': pk_anterior,
+        'pk_siguiente': pk_siguiente,
     })
 
 
