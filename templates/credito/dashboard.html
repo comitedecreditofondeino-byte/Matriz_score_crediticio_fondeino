@@ -4,397 +4,285 @@
 {% block nav_dash %}active{% endblock %}
 
 {% block content %}
+<style>
+  .kpi-hero { border-radius: 12px; padding: 1.1rem 1.3rem; }
+  .kpi-hero .kpi-label { font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .75; margin-bottom: .2rem; }
+  .kpi-hero .kpi-value { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+  .kpi-hero .kpi-sub { font-size: .75rem; opacity: .7; margin-top: .25rem; }
+  .kpi-mini { border-radius: 10px; padding: .8rem 1rem; border: 1px solid #e9ecef; }
+  .kpi-mini .kpi-label { font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6c757d; margin-bottom: .15rem; }
+  .kpi-mini .kpi-value { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+  .section-title { font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #9ca3af; margin-bottom: .6rem; margin-top: .2rem; }
+  .chart-card { border-radius: 12px; border: 1px solid #e9ecef; background: #fff; }
+  .chart-card .chart-header { padding: .9rem 1.1rem .4rem; }
+  .chart-card .chart-title { font-size: .92rem; font-weight: 700; color: #111827; margin: 0; }
+  .chart-card .chart-sub { font-size: .72rem; color: #9ca3af; margin: 0; }
+  .recent-table td, .recent-table th { border: none; padding: .55rem .8rem; }
+  .recent-table tbody tr:hover { background: #f8fafc; cursor: pointer; }
+  .recent-table tbody tr { border-bottom: 1px solid #f1f5f9; }
+</style>
 
-{# ══ ENCABEZADO + FILTRO DE FECHAS ══════════════════════════════════════════ #}
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+{# ══ ENCABEZADO + FILTRO ══════════════════════════════════════════════════════ #}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h4 class="mb-0 fw-bold">Panel de Control</h4>
-    <small class="text-muted">
+    <h4 class="mb-0 fw-bold" style="color:#111827">Panel de Control</h4>
+    <span class="text-muted small">
       {{ fecha_desde|date:"d/m/Y" }} — {{ fecha_hasta|date:"d/m/Y" }}
-      &nbsp;·&nbsp; <span class="text-primary fw-semibold">{{ total }} evaluación{{ total|pluralize:"es" }}</span> en el período
-    </small>
+    </span>
   </div>
-
   <form method="get" id="formRango" class="d-flex flex-wrap align-items-center gap-2">
-    {# Accesos rápidos #}
-    <div class="btn-group btn-group-sm" role="group">
-      <button type="button" class="btn btn-outline-secondary" onclick="setRango('mes')">Este mes</button>
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn btn-outline-secondary" onclick="setRango('mes')">Mes</button>
       <button type="button" class="btn btn-outline-secondary" onclick="setRango('trimestre')">Trimestre</button>
-      <button type="button" class="btn btn-outline-secondary active" onclick="setRango('anio')">{{ anio_actual }}</button>
+      <button type="button" class="btn btn-outline-secondary" onclick="setRango('anio')">{{ anio_actual }}</button>
       <button type="button" class="btn btn-outline-secondary" onclick="setRango('todo')">Todo</button>
     </div>
     <input type="date" name="fecha_desde" id="inp_desde" value="{{ fecha_desde }}"
-           class="form-control form-control-sm" style="width:140px">
-    <span class="text-muted small">→</span>
+           class="form-control form-control-sm" style="width:135px">
+    <span class="text-muted">→</span>
     <input type="date" name="fecha_hasta" id="inp_hasta" value="{{ fecha_hasta }}"
-           class="form-control form-control-sm" style="width:140px">
+           class="form-control form-control-sm" style="width:135px">
     <button type="submit" class="btn btn-primary btn-sm px-3">
-      <i class="bi bi-funnel me-1"></i>Aplicar
+      <i class="bi bi-funnel-fill me-1"></i>Filtrar
     </button>
   </form>
 </div>
 
-{# ══ KPI FILA 1: VOLUMEN ════════════════════════════════════════════════════ #}
+{# ══ FILA HERO ════════════════════════════════════════════════════════════════ #}
 <div class="row g-3 mb-3">
 
-  <div class="col-6 col-md">
-    <div class="card border-0 shadow-sm h-100" style="border-left:4px solid #0d6efd !important">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="text-muted small mb-1">Total solicitudes</div>
-            <div class="fs-2 fw-bold text-primary">{{ total }}</div>
-          </div>
-          <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10"
-               style="width:40px;height:40px">
-            <i class="bi bi-file-earmark-text text-primary"></i>
-          </div>
-        </div>
-        <div class="mt-2">
-          <div class="progress" style="height:4px">
-            <div class="progress-bar bg-primary" style="width:100%"></div>
-          </div>
-        </div>
-      </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-hero h-100 text-white" style="background:linear-gradient(135deg,#1a56db,#3b82f6)">
+      <div class="kpi-label">Tasa de aprobación</div>
+      <div class="kpi-value">{{ tasa_aprobacion }}%</div>
+      <div class="kpi-sub">{{ aprobadas }} de {{ total }} solicitudes</div>
     </div>
   </div>
 
-  <div class="col-6 col-md">
-    <div class="card border-0 shadow-sm h-100" style="border-left:4px solid #198754 !important">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="text-muted small mb-1">Aprobadas</div>
-            <div class="fs-2 fw-bold text-success">{{ aprobadas }}</div>
-          </div>
-          <div class="rounded-circle d-flex align-items-center justify-content-center bg-success bg-opacity-10"
-               style="width:40px;height:40px">
-            <i class="bi bi-check-circle text-success"></i>
-          </div>
-        </div>
-        <div class="mt-2 d-flex justify-content-between align-items-center">
-          <div class="progress flex-grow-1 me-2" style="height:4px">
-            <div class="progress-bar bg-success" style="width:{% if total %}{% widthratio aprobadas total 100 %}{% else %}0{% endif %}%"></div>
-          </div>
-          <span class="badge bg-success-subtle text-success" style="font-size:.7rem">
-            {% if total %}{% widthratio aprobadas total 100 %}%{% else %}—{% endif %}
-          </span>
-        </div>
-      </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-hero h-100 text-white" style="background:linear-gradient(135deg,#059669,#10b981)">
+      <div class="kpi-label">Monto aprobado</div>
+      <div class="kpi-value" style="font-size:1.5rem">${{ monto_aprobado|cop }}</div>
+      <div class="kpi-sub">Ticket prom. ${{ ticket_promedio|cop }}</div>
     </div>
   </div>
 
-  <div class="col-6 col-md">
-    <div class="card border-0 shadow-sm h-100" style="border-left:4px solid #dc3545 !important">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="text-muted small mb-1">No aprobadas</div>
-            <div class="fs-2 fw-bold text-danger">{{ rechazadas }}</div>
-          </div>
-          <div class="rounded-circle d-flex align-items-center justify-content-center bg-danger bg-opacity-10"
-               style="width:40px;height:40px">
-            <i class="bi bi-x-circle text-danger"></i>
-          </div>
-        </div>
-        <div class="mt-2 d-flex justify-content-between align-items-center">
-          <div class="progress flex-grow-1 me-2" style="height:4px">
-            <div class="progress-bar bg-danger" style="width:{% if total %}{% widthratio rechazadas total 100 %}{% else %}0{% endif %}%"></div>
-          </div>
-          <span class="badge bg-danger-subtle text-danger" style="font-size:.7rem">
-            {% if total %}{% widthratio rechazadas total 100 %}%{% else %}—{% endif %}
-          </span>
-        </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-hero h-100" style="background:#1e3a5f;color:#e2e8f0">
+      <div class="kpi-label">Score promedio</div>
+      <div class="kpi-value
+        {% if score_promedio >= 60 %}text-success
+        {% elif score_promedio >= 40 %}text-warning
+        {% else %}text-danger{% endif %}">
+        {{ score_promedio }}
       </div>
+      <div class="kpi-sub">/ 100 pts · período seleccionado</div>
     </div>
   </div>
 
-  <div class="col-6 col-md">
-    <div class="card border-0 shadow-sm h-100" style="border-left:4px solid #ffc107 !important">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="text-muted small mb-1">En revisión</div>
-            <div class="fs-2 fw-bold text-warning">{{ en_revision }}</div>
-          </div>
-          <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning bg-opacity-10"
-               style="width:40px;height:40px">
-            <i class="bi bi-hourglass-split text-warning"></i>
-          </div>
-        </div>
-        <div class="mt-2 d-flex justify-content-between align-items-center">
-          <div class="progress flex-grow-1 me-2" style="height:4px">
-            <div class="progress-bar bg-warning" style="width:{% if total %}{% widthratio en_revision total 100 %}{% else %}0{% endif %}%"></div>
-          </div>
-          <span class="badge bg-warning-subtle text-warning" style="font-size:.7rem">
-            {% if total %}{% widthratio en_revision total 100 %}%{% else %}—{% endif %}
-          </span>
-        </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-hero h-100 border" style="background:#fff">
+      <div class="kpi-label text-muted">Endeudamiento promedio</div>
+      <div class="kpi-value
+        {% if pct_endeudam_prom <= 30 %}text-success
+        {% elif pct_endeudam_prom <= 50 %}text-warning
+        {% else %}text-danger{% endif %}">
+        {{ pct_endeudam_prom }}%
       </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md">
-    <div class="card border-0 shadow-sm h-100" style="border-left:4px solid #6c757d !important">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="text-muted small mb-1">Pendiente comité</div>
-            <div class="fs-2 fw-bold text-secondary">{{ pendientes_comite }}</div>
-          </div>
-          <div class="rounded-circle d-flex align-items-center justify-content-center bg-secondary bg-opacity-10"
-               style="width:40px;height:40px">
-            <i class="bi bi-people text-secondary"></i>
-          </div>
-        </div>
-        <div class="mt-2">
-          <a href="{% url 'credito:historico' %}" class="small text-muted text-decoration-none">
-            Ver historial <i class="bi bi-arrow-right ms-1"></i>
-          </a>
-        </div>
-      </div>
+      <div class="text-muted" style="font-size:.72rem">Cuotas / salario neto</div>
     </div>
   </div>
 
 </div>
 
-{# ══ KPI FILA 2: MONTOS Y MÉTRICAS ══════════════════════════════════════════ #}
-<div class="row g-3 mb-4">
-
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm h-100 bg-primary text-white">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start mb-1">
-          <div class="small opacity-75">Monto solicitado</div>
-          <i class="bi bi-currency-dollar opacity-50"></i>
-        </div>
-        <div class="fs-5 fw-bold">${{ monto_solicitado|cop }}</div>
-        <div class="small opacity-75 mt-1">{{ total }} solicitude{{ total|pluralize:"s" }}</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm h-100 bg-success text-white">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start mb-1">
-          <div class="small opacity-75">Monto aprobado</div>
-          <i class="bi bi-cash-stack opacity-50"></i>
-        </div>
-        <div class="fs-5 fw-bold">${{ monto_aprobado|cop }}</div>
-        <div class="small opacity-75 mt-1">{{ aprobadas }} aprobada{{ aprobadas|pluralize:"s" }}</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm h-100" style="background:#1e3a5f">
-      <div class="card-body py-3 px-3 text-white">
-        <div class="d-flex justify-content-between align-items-start mb-1">
-          <div class="small opacity-75">Ticket promedio</div>
-          <i class="bi bi-calculator opacity-50"></i>
-        </div>
-        <div class="fs-5 fw-bold">${{ ticket_promedio|cop }}</div>
-        <div class="small opacity-75 mt-1">Por crédito aprobado</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-3">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body py-3 px-3">
-        <div class="d-flex justify-content-between align-items-start mb-1">
-          <div class="text-muted small">Score promedio</div>
-          <i class="bi bi-graph-up text-primary opacity-75"></i>
-        </div>
-        <div class="d-flex align-items-end gap-2">
-          <div class="fs-3 fw-bold
-            {% if score_promedio >= 60 %}text-success
-            {% elif score_promedio >= 40 %}text-warning
-            {% else %}text-danger{% endif %}">
-            {{ score_promedio }}
-          </div>
-          <div class="text-muted small mb-1">/ 100 pts</div>
-        </div>
-        <div class="mt-1">
-          <div class="progress" style="height:5px">
-            <div class="progress-bar
-              {% if score_promedio >= 60 %}bg-success
-              {% elif score_promedio >= 40 %}bg-warning
-              {% else %}bg-danger{% endif %}"
-              style="width:{{ score_promedio }}%"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
+{# ══ FILA MINI-CONTADORES ════════════════════════════════════════════════════ #}
+<div class="row g-2 mb-4">
+  <div class="col"><div class="kpi-mini bg-white h-100">
+    <div class="kpi-label">Total solicitudes</div>
+    <div class="kpi-value text-primary">{{ total }}</div>
+  </div></div>
+  <div class="col"><div class="kpi-mini bg-white h-100">
+    <div class="kpi-label">Aprobadas</div>
+    <div class="kpi-value text-success">{{ aprobadas }}</div>
+  </div></div>
+  <div class="col"><div class="kpi-mini bg-white h-100">
+    <div class="kpi-label">Rechazadas</div>
+    <div class="kpi-value text-danger">{{ rechazadas }}</div>
+  </div></div>
+  <div class="col"><div class="kpi-mini bg-white h-100">
+    <div class="kpi-label">En revisión</div>
+    <div class="kpi-value text-warning">{{ en_revision }}</div>
+  </div></div>
+  <div class="col"><div class="kpi-mini bg-white h-100">
+    <div class="kpi-label">Pend. comité</div>
+    <div class="kpi-value text-secondary">{{ pendientes_comite }}</div>
+  </div></div>
+  <div class="col"><div class="kpi-mini bg-white h-100">
+    <div class="kpi-label">Monto solicitado</div>
+    <div class="kpi-value" style="font-size:1.1rem;color:#374151">${{ monto_solicitado|cop }}</div>
+  </div></div>
 </div>
 
-{# ══ FILA 1 GRÁFICAS: TENDENCIA + DECISIONES ════════════════════════════════ #}
+{# ══ FILA 1: STACKED BAR + SCORE POR DECISIÓN ════════════════════════════════ #}
+<p class="section-title">Evolución y análisis de decisiones</p>
 <div class="row g-3 mb-3">
 
-  {# Combo: evaluaciones + score promedio por mes #}
   <div class="col-lg-8">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header border-0 bg-transparent pt-3 pb-0 d-flex justify-content-between align-items-center">
-        <div>
-          <h6 class="fw-bold mb-0">
-            <i class="bi bi-bar-chart me-2 text-primary"></i>Solicitudes mensuales
-          </h6>
-          <small class="text-muted">Evaluaciones vs. aprobadas · Score promedio del período</small>
-        </div>
-        <div class="d-flex gap-3" style="font-size:.75rem">
-          <span><span class="d-inline-block rounded me-1" style="width:10px;height:10px;background:rgba(13,110,253,.8)"></span>Totales</span>
-          <span><span class="d-inline-block rounded me-1" style="width:10px;height:10px;background:rgba(25,135,84,.8)"></span>Aprobadas</span>
-          <span><span class="d-inline-block rounded me-1" style="width:10px;height:10px;background:#f97316"></span>Score</span>
-        </div>
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header">
+        <p class="chart-title">Resultado de solicitudes por mes</p>
+        <p class="chart-sub">Aprobadas · En revisión · No aprobadas</p>
       </div>
-      <div class="card-body" style="height:260px">
-        <canvas id="chartTendencia"></canvas>
+      <div class="p-3 pt-0" style="height:260px">
+        <canvas id="chartStacked"></canvas>
       </div>
     </div>
   </div>
 
-  {# Doughnut decisiones #}
   <div class="col-lg-4">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header border-0 bg-transparent pt-3 pb-0">
-        <h6 class="fw-bold mb-0">
-          <i class="bi bi-pie-chart me-2 text-primary"></i>Distribución decisiones
-        </h6>
-        <small class="text-muted">Período seleccionado</small>
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header">
+        <p class="chart-title">Score promedio por resultado</p>
+        <p class="chart-sub">Aprobadas vs revisión vs rechazadas</p>
       </div>
-      <div class="card-body d-flex flex-column align-items-center justify-content-center" style="height:260px">
-        {% if total %}
-        <canvas id="chartDecision"></canvas>
-        {% else %}
-        <p class="text-muted small text-center pt-4">Sin datos en el período</p>
-        {% endif %}
+      <div class="p-3 pt-0" style="height:260px">
+        <canvas id="chartScoreDecision"></canvas>
       </div>
     </div>
   </div>
 
 </div>
 
-{# ══ FILA 2: MONTO POR MES + MODALIDADES ════════════════════════════════════ #}
+{# ══ FILA 2: MONTO SOL vs APR + VINCULACIÓN + CLASIFICACIÓN ═════════════════ #}
+<p class="section-title">Montos y perfil del solicitante</p>
 <div class="row g-3 mb-3">
 
-  <div class="col-lg-8">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header border-0 bg-transparent pt-3 pb-0">
-        <h6 class="fw-bold mb-0">
-          <i class="bi bi-graph-up-arrow me-2 text-success"></i>Monto solicitado por mes
-        </h6>
-        <small class="text-muted">Millones de pesos · área bajo la curva</small>
+  <div class="col-lg-6">
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header">
+        <p class="chart-title">Monto solicitado vs. aprobado</p>
+        <p class="chart-sub">Comparativa mensual · área bajo la curva</p>
       </div>
-      <div class="card-body" style="height:220px">
+      <div class="p-3 pt-0" style="height:230px">
         <canvas id="chartMonto"></canvas>
       </div>
     </div>
   </div>
 
-  <div class="col-lg-4">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header border-0 bg-transparent pt-3 pb-0">
-        <h6 class="fw-bold mb-0">
-          <i class="bi bi-bar-chart-horizontal me-2 text-primary"></i>Por modalidad
-        </h6>
-        <small class="text-muted">Monto solicitado</small>
+  <div class="col-lg-3">
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header">
+        <p class="chart-title">Tipo de vinculación</p>
+        <p class="chart-sub">Distribución de solicitantes</p>
       </div>
-      <div class="card-body" style="height:220px">
-        {% if chart_modalidad_labels != '[]' %}
-        <canvas id="chartModalidad"></canvas>
+      <div class="p-3 pt-0 d-flex align-items-center justify-content-center" style="height:230px">
+        {% if total %}
+        <canvas id="chartVinculacion"></canvas>
         {% else %}
-        <p class="text-muted small text-center pt-4">Sin datos en el período</p>
+        <p class="text-muted small text-center">Sin datos</p>
         {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header">
+        <p class="chart-title">Clasificación de riesgo</p>
+        <p class="chart-sub">Por score total</p>
+      </div>
+      <div class="p-3 pt-0" style="height:230px">
+        <canvas id="chartClasificacion"></canvas>
       </div>
     </div>
   </div>
 
 </div>
 
-{# ══ FILA 3: CLASIFICACIÓN + ÁREA + TABLA ═══════════════════════════════════ #}
-<div class="row g-3">
+{# ══ FILA 3: MODALIDAD + TABLA ════════════════════════════════════════════════ #}
+<p class="section-title">Modalidades y últimas evaluaciones</p>
+<div class="row g-3 mb-4">
 
-  <div class="col-md-4">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header border-0 bg-transparent pt-3 pb-0">
-        <h6 class="fw-bold mb-0">
-          <i class="bi bi-award me-2 text-primary"></i>Por clasificación
-        </h6>
-        <small class="text-muted">Distribución de scores</small>
+  <div class="col-lg-4">
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header">
+        <p class="chart-title">Créditos por modalidad</p>
+        <p class="chart-sub">Cantidad de solicitudes</p>
       </div>
-      <div class="card-body" style="height:220px">
-        <canvas id="chartClasificacion"></canvas>
+      <div class="p-3 pt-0" style="height:280px">
+        {% if chart_modalidad_labels != '[]' %}
+        <canvas id="chartModalidad"></canvas>
+        {% else %}
+        <p class="text-muted small text-center pt-5">Sin datos en el período</p>
+        {% endif %}
       </div>
     </div>
   </div>
 
-  <div class="col-md-8">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header border-0 bg-transparent pt-3 pb-0 d-flex justify-content-between align-items-center">
+  <div class="col-lg-8">
+    <div class="chart-card shadow-sm h-100">
+      <div class="chart-header d-flex justify-content-between align-items-center">
         <div>
-          <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Últimas evaluaciones</h6>
-          <small class="text-muted">En el período seleccionado</small>
+          <p class="chart-title">Últimas evaluaciones</p>
+          <p class="chart-sub">Período seleccionado</p>
         </div>
-        <a href="{% url 'credito:historico' %}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+        <a href="{% url 'credito:historico' %}" class="btn btn-outline-primary btn-sm">Ver todas</a>
       </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover table-sm mb-0">
-            <thead style="background:#f8f9fa">
-              <tr>
-                <th class="ps-3 small fw-semibold text-muted" style="border:none">Solicitante</th>
-                <th class="text-end small fw-semibold text-muted" style="border:none">Monto</th>
-                <th class="text-center small fw-semibold text-muted" style="border:none">Score</th>
-                <th class="text-center small fw-semibold text-muted" style="border:none">Decisión</th>
-                <th class="text-center small fw-semibold text-muted" style="border:none">Comité</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for ev in recientes %}
-              <tr style="cursor:pointer" onclick="location.href='{% url 'credito:detalle' ev.pk %}'">
-                <td class="ps-3">
-                  <div class="fw-semibold small">{{ ev.nombre_completo }}</div>
-                  <div class="text-muted" style="font-size:.72rem">
-                    {{ ev.fecha_evaluacion|date:"d/m/Y" }} · {{ ev.modalidad.nombre }}
-                  </div>
-                </td>
-                <td class="text-end small">${{ ev.monto_solicitado|cop }}</td>
-                <td class="text-center">
-                  <span class="fw-bold small
-                    {% if ev.score_total >= 60 %}text-success
-                    {% elif ev.score_total >= 40 %}text-warning
-                    {% else %}text-danger{% endif %}">
-                    {{ ev.score_total }}
-                  </span>
-                </td>
-                <td class="text-center">
-                  <span class="badge bg-{{ ev.decision_color }}" style="font-size:.68rem">
-                    {% if 'APROBAR' in ev.decision %}APROBAR
-                    {% elif 'NO APROBADO' in ev.decision %}NO APROB.
-                    {% else %}REVISAR{% endif %}
-                  </span>
-                </td>
-                <td class="text-center">
-                  {% if ev.decision_comite %}
-                    <span class="badge bg-{{ ev.decision_comite_color }}" style="font-size:.65rem">
-                      {% if ev.decision_comite|lower|slice:":8" == "aprobado" %}✓
-                      {% elif ev.decision_comite|lower|slice:":2" == "no" or ev.decision_comite|lower|slice:":9" == "rechazado" %}✗
-                      {% else %}…{% endif %}
-                    </span>
-                  {% else %}
-                    <span class="text-muted" style="font-size:.7rem">—</span>
-                  {% endif %}
-                </td>
-              </tr>
-              {% empty %}
-              <tr><td colspan="5" class="text-center text-muted py-4 small">Sin evaluaciones en el período</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+      <div class="table-responsive">
+        <table class="table recent-table mb-0">
+          <thead style="background:#f8fafc">
+            <tr>
+              <th class="small fw-semibold text-muted" style="font-size:.72rem">Solicitante</th>
+              <th class="text-end small fw-semibold text-muted" style="font-size:.72rem">Monto</th>
+              <th class="text-center small fw-semibold text-muted" style="font-size:.72rem">Score</th>
+              <th class="text-center small fw-semibold text-muted" style="font-size:.72rem">Sistema</th>
+              <th class="text-center small fw-semibold text-muted" style="font-size:.72rem">Comité</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in recientes %}
+            <tr onclick="location.href='{% url 'credito:detalle' ev.pk %}'">
+              <td>
+                <div class="fw-semibold" style="font-size:.82rem">{{ ev.nombre_completo }}</div>
+                <div class="text-muted" style="font-size:.7rem">
+                  {{ ev.fecha_evaluacion|date:"d/m/Y" }} · {{ ev.modalidad.nombre }}
+                </div>
+              </td>
+              <td class="text-end" style="font-size:.82rem">${{ ev.monto_solicitado|cop }}</td>
+              <td class="text-center">
+                <span class="fw-bold
+                  {% if ev.score_total >= 60 %}text-success
+                  {% elif ev.score_total >= 40 %}text-warning
+                  {% else %}text-danger{% endif %}" style="font-size:.85rem">
+                  {{ ev.score_total }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-{{ ev.decision_color }}" style="font-size:.65rem">
+                  {% if 'APROBAR' in ev.decision %}APROBAR
+                  {% elif 'NO APROBADO' in ev.decision %}NO APR.
+                  {% else %}REVISAR{% endif %}
+                </span>
+              </td>
+              <td class="text-center">
+                {% if ev.decision_comite %}
+                <span class="badge bg-{{ ev.decision_comite_color }}" style="font-size:.62rem">
+                  {% with dc=ev.decision_comite|lower %}
+                  {% if dc|slice:":8" == "aprobado" %}✓ Aprobado
+                  {% elif dc|slice:":2" == "no" or dc|slice:":9" == "rechazado" %}✗ No apr.
+                  {% else %}{{ ev.decision_comite|truncatechars:14 }}{% endif %}
+                  {% endwith %}
+                </span>
+                {% else %}
+                <span class="text-muted" style="font-size:.7rem">Pendiente</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4 small">Sin evaluaciones en el período</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -402,26 +290,17 @@
 </div>
 
 {# ══ FOOTER GLOBAL ════════════════════════════════════════════════════════════ #}
-<div class="row g-3 mt-1">
-  <div class="col-12">
-    <div class="card border-0 bg-light">
-      <div class="card-body py-2 px-3 d-flex flex-wrap gap-4 align-items-center">
-        <div class="text-muted small">
-          <i class="bi bi-database me-1"></i>
-          <strong class="text-dark">{{ total_plataforma }}</strong> evaluaciones en plataforma (total histórico)
-        </div>
-        <div class="text-muted small">
-          <i class="bi bi-cash me-1"></i>
-          Monto histórico aprobado: <strong class="text-success">${{ monto_historico|cop }}</strong>
-        </div>
-        <div class="ms-auto">
-          <a href="{% url 'credito:evaluacion' %}" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-circle me-1"></i>Nueva Evaluación
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center py-2 px-3 rounded-3 mb-2"
+     style="background:#f8fafc;border:1px solid #e9ecef;font-size:.78rem;color:#6b7280">
+  <span><i class="bi bi-database me-1"></i>
+    <strong style="color:#374151">{{ total_plataforma }}</strong> evaluaciones totales en plataforma
+  </span>
+  <span><i class="bi bi-cash me-1"></i>
+    Monto histórico aprobado: <strong class="text-success">${{ monto_historico|cop }}</strong>
+  </span>
+  <a href="{% url 'credito:evaluacion' %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-circle me-1"></i>Nueva Evaluación
+  </a>
 </div>
 
 {% endblock %}
@@ -429,240 +308,179 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
-// ── Datos del servidor ──────────────────────────────────────────────────────
-const LABELS_TEND   = {{ chart_tendencia_labels|safe }};
-const DATA_EV       = {{ chart_tendencia_ev|safe }};
-const DATA_APROBADAS= {{ chart_tendencia_aprobadas|safe }};
-const DATA_MONTO    = {{ chart_tendencia_monto|safe }};
-const DATA_SCORE    = {{ chart_tendencia_score|safe }};
-const DATA_DECISION = {{ chart_decision_data|safe }};
-const MODAL_LABELS  = {{ chart_modalidad_labels|safe }};
-const MODAL_COUNTS  = {{ chart_modalidad_counts|safe }};
-const MODAL_MONTOS  = {{ chart_modalidad_montos|safe }};
-const CLS_LABELS    = {{ chart_clasificacion_labels|safe }};
-const CLS_COUNTS    = {{ chart_clasificacion_counts|safe }};
-
-// ── Paleta ──────────────────────────────────────────────────────────────────
-const C = {
-  azul:    'rgba(13,110,253,.82)',
-  verde:   'rgba(25,135,84,.82)',
-  rojo:    'rgba(220,53,69,.82)',
-  amarillo:'rgba(255,193,7,.9)',
-  naranja: 'rgba(249,115,22,.85)',
-  violeta: 'rgba(111,66,193,.82)',
-  celeste: 'rgba(13,202,240,.82)',
-  gris:    'rgba(108,117,125,.82)',
-  azulL:   'rgba(13,110,253,.12)',
-  verdeL:  'rgba(25,135,84,.12)',
-};
-const CLS_COLORS = [C.verde, C.azul, C.amarillo, C.rojo];
+// ── Datos ────────────────────────────────────────────────────────────────────
+const TLABELS   = {{ chart_tend_labels|safe }};
+const T_APR     = {{ chart_tend_apr|safe }};
+const T_REV     = {{ chart_tend_rev|safe }};
+const T_RECH    = {{ chart_tend_rech|safe }};
+const T_MSOL    = {{ chart_tend_monto_sol|safe }};
+const T_MAPR    = {{ chart_tend_monto_apr|safe }};
+const M_LABELS  = {{ chart_modalidad_labels|safe }};
+const M_COUNTS  = {{ chart_modalidad_counts|safe }};
+const CLS_CNT   = {{ chart_cls_counts|safe }};
+const V_LABELS  = {{ chart_vinc_labels|safe }};
+const V_CNT     = {{ chart_vinc_counts|safe }};
+const SC_DEC    = {{ chart_score_decision|safe }};
 
 Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
 Chart.defaults.font.size   = 11.5;
 
-function copFmt(v) {
-  return '$' + Math.round(v).toLocaleString('es-CO');
+const C = {
+  verde:   '#10b981', verdeA: 'rgba(16,185,129,.18)',
+  azul:    '#3b82f6', azulA:  'rgba(59,130,246,.15)',
+  rojo:    '#ef4444', rojoA:  'rgba(239,68,68,.15)',
+  ambar:   '#f59e0b', ambarA: 'rgba(245,158,11,.18)',
+  violeta: '#8b5cf6',
+  gris:    '#94a3b8',
+};
+function fmt(v) { return Math.round(v).toLocaleString('es-CO'); }
+function fmtM(v) {
+  if (v >= 1e9) return '$' + (v/1e9).toFixed(2) + 'B';
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + (v/1e3).toFixed(0) + 'k';
+  return '$' + v;
 }
 
-// ── 1. Combo: barras evaluaciones + barras aprobadas + línea score ───────────
-new Chart(document.getElementById('chartTendencia'), {
+// ── 1. Stacked bar: resultados por mes ───────────────────────────────────────
+new Chart(document.getElementById('chartStacked'), {
+  type: 'bar',
   data: {
-    labels: LABELS_TEND,
+    labels: TLABELS,
     datasets: [
-      {
-        type: 'bar',
-        label: 'Total solicitudes',
-        data: DATA_EV,
-        backgroundColor: C.azul,
-        borderRadius: 4,
-        yAxisID: 'yCount',
-        order: 2,
-      },
-      {
-        type: 'bar',
-        label: 'Aprobadas',
-        data: DATA_APROBADAS,
-        backgroundColor: C.verde,
-        borderRadius: 4,
-        yAxisID: 'yCount',
-        order: 2,
-      },
-      {
-        type: 'line',
-        label: 'Score prom.',
-        data: DATA_SCORE,
-        borderColor: C.naranja,
-        backgroundColor: 'rgba(249,115,22,.08)',
-        borderWidth: 2.5,
-        pointBackgroundColor: C.naranja,
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        tension: 0.4,
-        fill: false,
-        yAxisID: 'yScore',
-        order: 1,
-        spanGaps: true,
-      },
+      { label: 'Aprobadas',    data: T_APR,  backgroundColor: C.verde,  borderRadius: { topLeft:4, topRight:4 }, stack:'s' },
+      { label: 'En revisión',  data: T_REV,  backgroundColor: C.ambar,  borderRadius: 0, stack:'s' },
+      { label: 'No aprobadas', data: T_RECH, backgroundColor: C.rojo,   borderRadius: { bottomLeft:4, bottomRight:4 }, stack:'s' },
     ]
   },
   options: {
-    responsive: true,
-    maintainAspectRatio: false,
+    responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     plugins: {
-      legend: { display: false },
+      legend: { position: 'top', labels: { boxWidth: 10, padding: 14, font: { size: 11 } } },
       tooltip: {
         callbacks: {
-          label: ctx => {
-            if (ctx.dataset.label === 'Score prom.')
-              return ` Score: ${ctx.raw ?? '—'} pts`;
-            return ` ${ctx.dataset.label}: ${ctx.raw}`;
+          footer: items => {
+            const tot = items.reduce((s, i) => s + i.raw, 0);
+            return tot ? `Total: ${tot}` : '';
           }
         }
       }
     },
     scales: {
-      x:      { grid: { display: false }, ticks: { maxRotation: 40 } },
-      yCount: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,.05)' }, position: 'left' },
-      yScore: { beginAtZero: false, min: 0, max: 100, position: 'right',
-                grid: { display: false }, ticks: { callback: v => v + ' pts' } },
+      x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 40 } },
+      y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,.05)' } }
     }
   }
 });
 
-// ── 2. Doughnut decisiones ────────────────────────────────────────────────────
-{% if total %}
-new Chart(document.getElementById('chartDecision'), {
-  type: 'doughnut',
-  data: {
-    labels: ['Aprobadas', 'En revisión', 'No aprobadas'],
-    datasets: [{ data: DATA_DECISION, backgroundColor: [C.verde, C.amarillo, C.rojo], borderWidth: 3, borderColor: '#fff' }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '65%',
-    plugins: {
-      legend: { position: 'bottom', labels: { boxWidth: 11, padding: 10 } },
-      tooltip: {
-        callbacks: {
-          label: ctx => {
-            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-            const pct   = total ? ((ctx.raw / total) * 100).toFixed(1) : 0;
-            return ` ${ctx.raw} (${pct}%)`;
-          }
-        }
-      }
-    }
-  }
-});
-{% endif %}
-
-// ── 3. Área: monto por mes ────────────────────────────────────────────────────
-new Chart(document.getElementById('chartMonto'), {
-  type: 'line',
-  data: {
-    labels: LABELS_TEND,
-    datasets: [{
-      label: 'Monto solicitado',
-      data: DATA_MONTO,
-      borderColor: C.verde,
-      backgroundColor: C.verdeL,
-      borderWidth: 2.5,
-      pointRadius: 3,
-      pointHoverRadius: 5,
-      tension: 0.35,
-      fill: true,
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        callbacks: { label: ctx => ` ${copFmt(ctx.raw)}` }
-      }
-    },
-    scales: {
-      x: { grid: { display: false }, ticks: { maxRotation: 40 } },
-      y: {
-        beginAtZero: true,
-        grid: { color: 'rgba(0,0,0,.05)' },
-        ticks: {
-          callback: v => {
-            if (v >= 1_000_000) return '$' + (v / 1_000_000).toFixed(1) + 'M';
-            if (v >= 1_000)     return '$' + (v / 1_000).toFixed(0) + 'k';
-            return '$' + v;
-          }
-        }
-      }
-    }
-  }
-});
-
-// ── 4. Horizontal bars: modalidad por monto ───────────────────────────────────
-{% if chart_modalidad_labels != '[]' %}
-new Chart(document.getElementById('chartModalidad'), {
+// ── 2. Score promedio por decisión ───────────────────────────────────────────
+new Chart(document.getElementById('chartScoreDecision'), {
   type: 'bar',
   data: {
-    labels: MODAL_LABELS,
+    labels: ['Aprobadas', 'En revisión', 'No aprobadas'],
     datasets: [{
-      label: 'Monto',
-      data: MODAL_MONTOS,
-      backgroundColor: [C.azul, C.verde, C.naranja, C.violeta, C.celeste, C.rojo, C.amarillo, C.gris],
-      borderRadius: 4,
+      label: 'Score promedio',
+      data: SC_DEC,
+      backgroundColor: [C.verde, C.ambar, C.rojo],
+      borderRadius: 6,
+      barThickness: 36,
     }]
   },
   options: {
     indexAxis: 'y',
-    responsive: true,
-    maintainAspectRatio: false,
+    responsive: true, maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: ctx => ` ${copFmt(ctx.raw)} (${MODAL_COUNTS[ctx.dataIndex]} sol.)` } }
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw} pts` } }
     },
     scales: {
-      x: {
-        beginAtZero: true,
-        grid: { color: 'rgba(0,0,0,.05)' },
-        ticks: {
-          callback: v => {
-            if (v >= 1_000_000) return '$' + (v / 1_000_000).toFixed(1) + 'M';
-            if (v >= 1_000)     return '$' + (v / 1_000).toFixed(0) + 'k';
-            return '$' + v;
+      x: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,0,0,.05)' },
+           ticks: { callback: v => v + ' pts' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ── 3. Área doble: monto solicitado vs aprobado ───────────────────────────────
+new Chart(document.getElementById('chartMonto'), {
+  type: 'line',
+  data: {
+    labels: TLABELS,
+    datasets: [
+      {
+        label: 'Solicitado',
+        data: T_MSOL,
+        borderColor: C.azul, backgroundColor: C.azulA,
+        borderWidth: 2, pointRadius: 3, fill: true, tension: 0.4,
+      },
+      {
+        label: 'Aprobado',
+        data: T_MAPR,
+        borderColor: C.verde, backgroundColor: C.verdeA,
+        borderWidth: 2, pointRadius: 3, fill: true, tension: 0.4,
+      },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtM(ctx.raw)}` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxRotation: 40 } },
+      y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' },
+           ticks: { callback: fmtM } }
+    }
+  }
+});
+
+// ── 4. Vinculación doughnut ───────────────────────────────────────────────────
+{% if total %}
+new Chart(document.getElementById('chartVinculacion'), {
+  type: 'doughnut',
+  data: {
+    labels: V_LABELS,
+    datasets: [{ data: V_CNT, backgroundColor: [C.azul, C.ambar, C.gris], borderWidth: 3, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '62%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 11 } } },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const t = ctx.dataset.data.reduce((a, b) => a + b, 0);
+            return ` ${ctx.raw} (${t ? ((ctx.raw/t)*100).toFixed(1) : 0}%)`;
           }
         }
-      },
-      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
     }
   }
 });
 {% endif %}
 
-// ── 5. Vertical bars: clasificación ──────────────────────────────────────────
+// ── 5. Clasificación barras verticales ────────────────────────────────────────
 new Chart(document.getElementById('chartClasificacion'), {
   type: 'bar',
   data: {
-    labels: CLS_LABELS,
+    labels: ['EXCELENTE', 'BUENO', 'REGULAR', 'ALTO\nRIESGO'],
     datasets: [{
-      data: CLS_COUNTS,
-      backgroundColor: CLS_COLORS,
+      data: CLS_CNT,
+      backgroundColor: [C.verde, C.azul, C.ambar, C.rojo],
       borderRadius: 6,
     }]
   },
   options: {
-    responsive: true,
-    maintainAspectRatio: false,
+    responsive: true, maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
       tooltip: {
         callbacks: {
           label: ctx => {
-            const total = CLS_COUNTS.reduce((a, b) => a + b, 0);
-            const pct   = total ? ((ctx.raw / total) * 100).toFixed(1) : 0;
-            return ` ${ctx.raw} evaluaciones (${pct}%)`;
+            const t = CLS_CNT.reduce((a, b) => a + b, 0);
+            return ` ${ctx.raw} (${t ? ((ctx.raw/t)*100).toFixed(1) : 0}%)`;
           }
         }
       }
@@ -674,25 +492,46 @@ new Chart(document.getElementById('chartClasificacion'), {
   }
 });
 
+// ── 6. Modalidad barras horizontales ─────────────────────────────────────────
+{% if chart_modalidad_labels != '[]' %}
+new Chart(document.getElementById('chartModalidad'), {
+  type: 'bar',
+  data: {
+    labels: M_LABELS,
+    datasets: [{
+      label: 'Solicitudes',
+      data: M_COUNTS,
+      backgroundColor: [C.azul, C.verde, C.ambar, C.violeta, C.rojo, C.gris],
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw} solicitud${ctx.raw !== 1 ? 'es' : ''}` } }
+    },
+    scales: {
+      x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,.05)' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+{% endif %}
+
 // ── Filtros rápidos ────────────────────────────────────────────────────────────
 function setRango(tipo) {
   const hoy = new Date();
   const pad = n => String(n).padStart(2, '0');
   const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  const hoyStr = fmt(hoy);
   let desde;
-  if (tipo === 'mes') {
-    desde = fmt(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
-  } else if (tipo === 'trimestre') {
-    const q = Math.floor(hoy.getMonth() / 3);
-    desde = fmt(new Date(hoy.getFullYear(), q * 3, 1));
-  } else if (tipo === 'anio') {
-    desde = `${hoy.getFullYear()}-01-01`;
-  } else {
-    desde = '2020-01-01';
-  }
+  if      (tipo === 'mes')       desde = fmt(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+  else if (tipo === 'trimestre') desde = fmt(new Date(hoy.getFullYear(), Math.floor(hoy.getMonth()/3)*3, 1));
+  else if (tipo === 'anio')      desde = `${hoy.getFullYear()}-01-01`;
+  else                           desde = '2020-01-01';
   document.getElementById('inp_desde').value = desde;
-  document.getElementById('inp_hasta').value = hoyStr;
+  document.getElementById('inp_hasta').value = fmt(hoy);
   document.getElementById('formRango').submit();
 }
 </script>

@@ -43,10 +43,10 @@ def dashboard(request):
     qs_all = EvaluacionCredito.objects.filter(anulado=False)
 
     # ── KPIs del período ───────────────────────────────────────────────────────
-    total         = qs.count()
-    aprobadas     = qs.filter(decision__icontains='APROBAR').count()
-    rechazadas    = qs.filter(decision__icontains='NO APROBADO').count()
-    en_revision   = qs.filter(decision__icontains='REVISAR').count()
+    total             = qs.count()
+    aprobadas         = qs.filter(decision__icontains='APROBAR').count()
+    rechazadas        = qs.filter(decision__icontains='NO APROBADO').count()
+    en_revision       = qs.filter(decision__icontains='REVISAR').count()
     pendientes_comite = qs.filter(decision_comite='').count()
     tasa_aprobacion   = round(aprobadas / total * 100, 1) if total else 0
 
@@ -58,9 +58,18 @@ def dashboard(request):
         PrestamoHistorico.objects.filter(fecha__gte=fecha_desde, fecha__lte=fecha_hasta)
         .aggregate(t=Sum('monto'))['t'] or 0
     )
-    monto_aprobado  = monto_aprobado_ev + monto_aprobado_hist
-    ticket_promedio = round(monto_aprobado_ev / aprobadas) if aprobadas else 0
-    score_promedio  = round(float(qs.aggregate(a=Avg('score_total'))['a'] or 0), 1)
+    monto_aprobado    = monto_aprobado_ev + monto_aprobado_hist
+    ticket_promedio   = round(monto_aprobado_ev / aprobadas) if aprobadas else 0
+    score_promedio    = round(float(qs.aggregate(a=Avg('score_total'))['a'] or 0), 1)
+    pct_endeudam_prom = round(float(qs.aggregate(a=Avg('pct_endeudamiento'))['a'] or 0) * 100, 1)
+
+    # Score promedio por grupo de decisión
+    score_apr = round(float(qs.filter(decision__icontains='APROBAR')
+                            .aggregate(a=Avg('score_total'))['a'] or 0), 1)
+    score_rev = round(float(qs.filter(decision__icontains='REVISAR')
+                            .aggregate(a=Avg('score_total'))['a'] or 0), 1)
+    score_rech = round(float(qs.filter(decision__icontains='NO APROBADO')
+                             .aggregate(a=Avg('score_total'))['a'] or 0), 1)
 
     # ── Globales (sin filtro de fecha) ─────────────────────────────────────────
     total_plataforma = qs_all.count()
@@ -69,68 +78,65 @@ def dashboard(request):
         (PrestamoHistorico.objects.aggregate(t=Sum('monto'))['t'] or 0)
     )
 
-    # ── Chart: tendencia mensual ───────────────────────────────────────────────
+    # ── Chart 1: stacked bars por mes (aprobadas / revisión / rechazadas) ──────
     MESES_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
     ev_mes_raw = (
         qs.annotate(mes=TruncMonth('fecha_evaluacion'))
         .values('mes')
         .annotate(
-            n=Count('id'),
-            monto=Sum('monto_solicitado'),
-            n_aprobadas=Count('id', filter=Q(decision__icontains='APROBAR')),
-            score_avg=Avg('score_total'),
+            n_aprobadas  = Count('id', filter=Q(decision__icontains='APROBAR')),
+            n_revision   = Count('id', filter=Q(decision__icontains='REVISAR')),
+            n_rechazadas = Count('id', filter=Q(decision__icontains='NO APROBADO')),
+            monto_sol    = Sum('monto_solicitado'),
+            monto_apr    = Sum('monto_solicitado', filter=Q(decision__icontains='APROBAR')),
         )
         .order_by('mes')
     )
     ev_mes_map = {item['mes'].date().replace(day=1): item for item in ev_mes_raw}
 
-    tendencia_labels, tendencia_ev, tendencia_monto, tendencia_aprobadas, tendencia_score = [], [], [], [], []
+    tend_labels, tend_apr, tend_rev, tend_rech, tend_monto_sol, tend_monto_apr = [], [], [], [], [], []
     cursor = fecha_desde.replace(day=1)
     fin    = fecha_hasta.replace(day=1)
     while cursor <= fin:
-        tendencia_labels.append(f"{MESES_ES[cursor.month - 1]} {cursor.year}")
+        tend_labels.append(f"{MESES_ES[cursor.month - 1]} {cursor.year}")
         item = ev_mes_map.get(cursor, {})
-        tendencia_ev.append(item.get('n', 0))
-        tendencia_monto.append(float(item.get('monto') or 0))
-        tendencia_aprobadas.append(item.get('n_aprobadas', 0))
-        avg = item.get('score_avg')
-        tendencia_score.append(round(float(avg), 1) if avg else None)
+        tend_apr.append(item.get('n_aprobadas', 0))
+        tend_rev.append(item.get('n_revision', 0))
+        tend_rech.append(item.get('n_rechazadas', 0))
+        tend_monto_sol.append(float(item.get('monto_sol') or 0))
+        tend_monto_apr.append(float(item.get('monto_apr') or 0))
         cursor = cursor.replace(month=cursor.month + 1) if cursor.month < 12 \
             else cursor.replace(year=cursor.year + 1, month=1)
 
-    # ── Chart: decisiones ─────────────────────────────────────────────────────
-    decision_data = [aprobadas, en_revision, rechazadas]
-
-    # ── Chart: por modalidad ──────────────────────────────────────────────────
-    modalidad_raw = (
-        qs.values('modalidad__nombre')
-        .annotate(n=Count('id'), monto=Sum('monto_solicitado'))
-        .order_by('-monto')
-    )
+    # ── Chart 2: por modalidad (cantidad) ────────────────────────────────────
+    modalidad_raw    = (qs.values('modalidad__nombre')
+                        .annotate(n=Count('id'), monto=Sum('monto_solicitado'))
+                        .order_by('-n'))
     modalidad_labels = [m['modalidad__nombre'] for m in modalidad_raw]
     modalidad_counts = [m['n'] for m in modalidad_raw]
     modalidad_montos = [float(m['monto'] or 0) for m in modalidad_raw]
 
-    # ── Chart: por clasificación (orden fijo) ─────────────────────────────────
+    # ── Chart 3: por clasificación (orden fijo) ───────────────────────────────
     CLS_ORDER = ['EXCELENTE', 'BUENO', 'REGULAR', 'ALTO RIESGO']
     cls_raw   = {c['clasificacion']: c['n']
                  for c in qs.values('clasificacion').annotate(n=Count('id'))}
-    clasificacion_labels = CLS_ORDER
     clasificacion_counts = [cls_raw.get(c, 0) for c in CLS_ORDER]
 
-    # ── Chart: por área (top 8) ───────────────────────────────────────────────
-    area_raw    = qs.values('area').annotate(n=Count('id')).order_by('-n')[:8]
-    area_labels = [a['area'] or 'Sin área' for a in area_raw]
-    area_counts = [a['n'] for a in area_raw]
+    # ── Chart 4: tipo vinculación ─────────────────────────────────────────────
+    vinc_map = {'Indefinido': 'Indefinido', 'A termino fijo': 'A término fijo',
+                'Servicios': 'Servicios'}
+    vinc_raw = (qs.values('tipo_vinculacion').annotate(n=Count('id')).order_by('-n'))
+    vinc_labels = [vinc_map.get(v['tipo_vinculacion'], v['tipo_vinculacion']) for v in vinc_raw]
+    vinc_counts = [v['n'] for v in vinc_raw]
 
     # ── Últimas evaluaciones ──────────────────────────────────────────────────
-    recientes = qs.select_related('evaluado_por', 'modalidad').order_by('-fecha_evaluacion')[:8]
+    recientes = qs.select_related('evaluado_por', 'modalidad').order_by('-fecha_evaluacion')[:10]
 
     return render(request, 'credito/dashboard.html', {
         'fecha_desde': fecha_desde.strftime('%Y-%m-%d'),
         'fecha_hasta': fecha_hasta.strftime('%Y-%m-%d'),
         'anio_actual': anio_actual,
-        # KPIs período
+        # KPIs
         'total': total,
         'aprobadas': aprobadas,
         'rechazadas': rechazadas,
@@ -141,25 +147,29 @@ def dashboard(request):
         'monto_aprobado': monto_aprobado,
         'ticket_promedio': ticket_promedio,
         'score_promedio': score_promedio,
+        'pct_endeudam_prom': pct_endeudam_prom,
+        'score_apr': score_apr,
+        'score_rev': score_rev,
+        'score_rech': score_rech,
         # Globales
         'total_plataforma': total_plataforma,
         'monto_historico': monto_historico,
         # Tabla
         'recientes': recientes,
         # Charts JSON
-        'chart_tendencia_labels':     json.dumps(tendencia_labels),
-        'chart_tendencia_ev':         json.dumps(tendencia_ev),
-        'chart_tendencia_monto':      json.dumps(tendencia_monto),
-        'chart_tendencia_aprobadas':  json.dumps(tendencia_aprobadas),
-        'chart_tendencia_score':      json.dumps(tendencia_score),
-        'chart_decision_data':        json.dumps(decision_data),
-        'chart_modalidad_labels':     json.dumps(modalidad_labels),
-        'chart_modalidad_counts':     json.dumps(modalidad_counts),
-        'chart_modalidad_montos':     json.dumps(modalidad_montos),
-        'chart_clasificacion_labels': json.dumps(clasificacion_labels),
-        'chart_clasificacion_counts': json.dumps(clasificacion_counts),
-        'chart_area_labels':          json.dumps(area_labels),
-        'chart_area_counts':          json.dumps(area_counts),
+        'chart_tend_labels':      json.dumps(tend_labels),
+        'chart_tend_apr':         json.dumps(tend_apr),
+        'chart_tend_rev':         json.dumps(tend_rev),
+        'chart_tend_rech':        json.dumps(tend_rech),
+        'chart_tend_monto_sol':   json.dumps(tend_monto_sol),
+        'chart_tend_monto_apr':   json.dumps(tend_monto_apr),
+        'chart_modalidad_labels': json.dumps(modalidad_labels),
+        'chart_modalidad_counts': json.dumps(modalidad_counts),
+        'chart_modalidad_montos': json.dumps(modalidad_montos),
+        'chart_cls_counts':       json.dumps(clasificacion_counts),
+        'chart_vinc_labels':      json.dumps(vinc_labels),
+        'chart_vinc_counts':      json.dumps(vinc_counts),
+        'chart_score_decision':   json.dumps([score_apr, score_rev, score_rech]),
     })
 
 
