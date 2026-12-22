@@ -399,6 +399,13 @@ def detalle(request, pk):
     cuota_nueva = calcular_pmt(monto, tasa, ev.n_cuotas) + seguro
     plan = generar_plan_pagos(monto, tasa, ev.n_cuotas, ev.fecha_desembolso, seguro)
 
+    # Navegación anterior / siguiente (excluye anuladas para no-admin)
+    qs_nav = EvaluacionCredito.objects.all()
+    if not request.user.es_admin:
+        qs_nav = qs_nav.filter(anulado=False)
+    pk_anterior = qs_nav.filter(pk__lt=ev.pk).order_by('-pk').values_list('pk', flat=True).first()
+    pk_siguiente = qs_nav.filter(pk__gt=ev.pk).order_by('pk').values_list('pk', flat=True).first()
+
     return render(request, 'credito/detalle.html', {
         'ev': ev,
         'plan': plan,
@@ -407,6 +414,8 @@ def detalle(request, pk):
         'cuota_nueva': cuota_nueva,
         'puede_modificar': _puede_modificar(request.user, ev),
         'puede_aprobar': puede_aprobar,
+        'pk_anterior': pk_anterior,
+        'pk_siguiente': pk_siguiente,
     })
 
 
