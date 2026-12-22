@@ -17,116 +17,149 @@ from apps.accounts.models import Usuario
 
 @login_required
 def dashboard(request):
-    hoy = timezone.now()
-    inicio_mes = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    hoy = timezone.localdate()
+    anio_actual = hoy.year
 
-    qs_mes = EvaluacionCredito.objects.filter(fecha_evaluacion__gte=inicio_mes, anulado=False)
-    qs_total = EvaluacionCredito.objects.filter(anulado=False)
+    # ── Rango de fechas (default: 1 enero año vigente → hoy) ──────────────────
+    fecha_desde_str = request.GET.get('fecha_desde', f'{anio_actual}-01-01')
+    fecha_hasta_str = request.GET.get('fecha_hasta', hoy.strftime('%Y-%m-%d'))
+    try:
+        fecha_desde = date.fromisoformat(fecha_desde_str)
+    except (ValueError, TypeError):
+        fecha_desde = date(anio_actual, 1, 1)
+    try:
+        fecha_hasta = date.fromisoformat(fecha_hasta_str)
+    except (ValueError, TypeError):
+        fecha_hasta = hoy
+    if fecha_desde > fecha_hasta:
+        fecha_desde = date(anio_actual, 1, 1)
 
-    total_mes = qs_mes.count()
-    aprobadas_mes = qs_mes.filter(decision__icontains='APROBAR').count()
-    rechazadas_mes = qs_mes.filter(decision__icontains='NO APROBADO').count()
-    revisar_mes = qs_mes.filter(decision__icontains='REVISAR').count()
+    # ── Querysets ──────────────────────────────────────────────────────────────
+    qs = EvaluacionCredito.objects.filter(
+        anulado=False,
+        fecha_evaluacion__date__gte=fecha_desde,
+        fecha_evaluacion__date__lte=fecha_hasta,
+    )
+    qs_all = EvaluacionCredito.objects.filter(anulado=False)
 
-    # Monto aprobado del mes: evaluaciones + históricos del mes
-    monto_aprobado_mes_ev = qs_mes.filter(decision__icontains='APROBAR').aggregate(
-        t=Sum('monto_solicitado'))['t'] or 0
-    monto_aprobado_mes_hist = PrestamoHistorico.objects.filter(
-        fecha__gte=inicio_mes.date()).aggregate(t=Sum('monto'))['t'] or 0
-    monto_aprobado_mes = monto_aprobado_mes_ev + monto_aprobado_mes_hist
+    # ── KPIs del período ───────────────────────────────────────────────────────
+    total         = qs.count()
+    aprobadas     = qs.filter(decision__icontains='APROBAR').count()
+    rechazadas    = qs.filter(decision__icontains='NO APROBADO').count()
+    en_revision   = qs.filter(decision__icontains='REVISAR').count()
+    pendientes_comite = qs.filter(decision_comite='').count()
+    tasa_aprobacion   = round(aprobadas / total * 100, 1) if total else 0
 
-    # Score promedio solo de evaluaciones formales (excluye históricos importados)
-    score_promedio_mes = qs_mes.aggregate(a=Avg('score_total'))['a'] or 0
+    monto_solicitado  = float(qs.aggregate(t=Sum('monto_solicitado'))['t'] or 0)
+    monto_aprobado_ev = float(
+        qs.filter(decision__icontains='APROBAR').aggregate(t=Sum('monto_solicitado'))['t'] or 0
+    )
+    monto_aprobado_hist = float(
+        PrestamoHistorico.objects.filter(fecha__gte=fecha_desde, fecha__lte=fecha_hasta)
+        .aggregate(t=Sum('monto'))['t'] or 0
+    )
+    monto_aprobado  = monto_aprobado_ev + monto_aprobado_hist
+    ticket_promedio = round(monto_aprobado_ev / aprobadas) if aprobadas else 0
+    score_promedio  = round(float(qs.aggregate(a=Avg('score_total'))['a'] or 0), 1)
 
-    # Totales históricos: evaluaciones + todos los históricos importados
-    total_historico = qs_total.count() + PrestamoHistorico.objects.count()
-    monto_historico_ev = qs_total.filter(decision__icontains='APROBAR').aggregate(
-        t=Sum('monto_solicitado'))['t'] or 0
-    monto_historico_hist = PrestamoHistorico.objects.aggregate(t=Sum('monto'))['t'] or 0
-    monto_historico = monto_historico_ev + monto_historico_hist
+    # ── Globales (sin filtro de fecha) ─────────────────────────────────────────
+    total_plataforma = qs_all.count()
+    monto_historico  = float(
+        (qs_all.filter(decision__icontains='APROBAR').aggregate(t=Sum('monto_solicitado'))['t'] or 0) +
+        (PrestamoHistorico.objects.aggregate(t=Sum('monto'))['t'] or 0)
+    )
 
-    # Distribución por clasificación (solo evaluaciones formales)
-    por_clasificacion = (qs_total.values('clasificacion')
-                         .annotate(n=Count('id')).order_by('-n'))
-
-    # Últimas 8 evaluaciones
-    recientes = qs_total.select_related('evaluado_por', 'modalidad').order_by('-fecha_evaluacion')[:8]
-
-    # ── Datos para gráficas ───────────────────────────────────────────────────
-
-    # 1. Tendencia mensual — últimos 12 meses (evaluaciones plataforma + histórico Excel)
-    hace_12_meses = hoy - timedelta(days=365)
+    # ── Chart: tendencia mensual ───────────────────────────────────────────────
     MESES_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
-
-    ev_raw = (
-        EvaluacionCredito.objects.filter(fecha_evaluacion__gte=hace_12_meses, anulado=False)
-        .annotate(mes=TruncMonth('fecha_evaluacion'))
-        .values('mes').annotate(n=Count('id')).order_by('mes')
+    ev_mes_raw = (
+        qs.annotate(mes=TruncMonth('fecha_evaluacion'))
+        .values('mes')
+        .annotate(
+            n=Count('id'),
+            monto=Sum('monto_solicitado'),
+            n_aprobadas=Count('id', filter=Q(decision__icontains='APROBAR')),
+            score_avg=Avg('score_total'),
+        )
+        .order_by('mes')
     )
-    hist_raw = (
-        PrestamoHistorico.objects.filter(fecha__gte=hace_12_meses.date())
-        .annotate(mes=TruncMonth('fecha'))
-        .values('mes').annotate(n=Count('id')).order_by('mes')
-    )
-    ev_map   = {item['mes'].date().replace(day=1): item['n'] for item in ev_raw}
-    hist_map = {item['mes'].replace(day=1): item['n'] for item in hist_raw}
+    ev_mes_map = {item['mes'].date().replace(day=1): item for item in ev_mes_raw}
 
-    tendencia_labels, tendencia_ev, tendencia_hist = [], [], []
-    cursor = hace_12_meses.date().replace(day=1)
-    while cursor <= hoy.date().replace(day=1):
+    tendencia_labels, tendencia_ev, tendencia_monto, tendencia_aprobadas, tendencia_score = [], [], [], [], []
+    cursor = fecha_desde.replace(day=1)
+    fin    = fecha_hasta.replace(day=1)
+    while cursor <= fin:
         tendencia_labels.append(f"{MESES_ES[cursor.month - 1]} {cursor.year}")
-        tendencia_ev.append(ev_map.get(cursor, 0))
-        tendencia_hist.append(hist_map.get(cursor, 0))
+        item = ev_mes_map.get(cursor, {})
+        tendencia_ev.append(item.get('n', 0))
+        tendencia_monto.append(float(item.get('monto') or 0))
+        tendencia_aprobadas.append(item.get('n_aprobadas', 0))
+        avg = item.get('score_avg')
+        tendencia_score.append(round(float(avg), 1) if avg else None)
         cursor = cursor.replace(month=cursor.month + 1) if cursor.month < 12 \
             else cursor.replace(year=cursor.year + 1, month=1)
 
-    # 2. Por área — todo el histórico de la plataforma
-    tipos_raw = (
-        qs_total.values('area')
-        .annotate(n=Count('id'))
-        .order_by('-n')
-    )
-    tipos_labels   = [t['area'] or 'Sin especificar' for t in tipos_raw]
-    tipos_cantidad = [t['n'] for t in tipos_raw]
+    # ── Chart: decisiones ─────────────────────────────────────────────────────
+    decision_data = [aprobadas, en_revision, rechazadas]
 
-    # 3. Distribución por decisión — todo el histórico de la plataforma
-    decision_data = [
-        qs_total.filter(decision__icontains='APROBAR').count(),
-        qs_total.filter(decision__icontains='REVISAR').count(),
-        qs_total.filter(decision__icontains='NO APROBADO').count(),
-    ]
-
-    # 4. Créditos por modalidad — todo el histórico de la plataforma
-    score_modalidad_raw = (
-        qs_total.values('modalidad__nombre')
-        .annotate(n=Count('id'))
-        .order_by('-n')
+    # ── Chart: por modalidad ──────────────────────────────────────────────────
+    modalidad_raw = (
+        qs.values('modalidad__nombre')
+        .annotate(n=Count('id'), monto=Sum('monto_solicitado'))
+        .order_by('-monto')
     )
-    score_modal_labels = [s['modalidad__nombre'] for s in score_modalidad_raw]
-    score_modal_data   = [s['n'] for s in score_modalidad_raw]
+    modalidad_labels = [m['modalidad__nombre'] for m in modalidad_raw]
+    modalidad_counts = [m['n'] for m in modalidad_raw]
+    modalidad_montos = [float(m['monto'] or 0) for m in modalidad_raw]
+
+    # ── Chart: por clasificación (orden fijo) ─────────────────────────────────
+    CLS_ORDER = ['EXCELENTE', 'BUENO', 'REGULAR', 'ALTO RIESGO']
+    cls_raw   = {c['clasificacion']: c['n']
+                 for c in qs.values('clasificacion').annotate(n=Count('id'))}
+    clasificacion_labels = CLS_ORDER
+    clasificacion_counts = [cls_raw.get(c, 0) for c in CLS_ORDER]
+
+    # ── Chart: por área (top 8) ───────────────────────────────────────────────
+    area_raw    = qs.values('area').annotate(n=Count('id')).order_by('-n')[:8]
+    area_labels = [a['area'] or 'Sin área' for a in area_raw]
+    area_counts = [a['n'] for a in area_raw]
+
+    # ── Últimas evaluaciones ──────────────────────────────────────────────────
+    recientes = qs.select_related('evaluado_por', 'modalidad').order_by('-fecha_evaluacion')[:8]
 
     return render(request, 'credito/dashboard.html', {
-        'total_mes': total_mes,
-        'aprobadas_mes': aprobadas_mes,
-        'rechazadas_mes': rechazadas_mes,
-        'revisar_mes': revisar_mes,
-        'monto_aprobado_mes': monto_aprobado_mes,
-        'score_promedio_mes': round(score_promedio_mes, 1),
-        'total_historico': total_historico,
+        'fecha_desde': fecha_desde.strftime('%Y-%m-%d'),
+        'fecha_hasta': fecha_hasta.strftime('%Y-%m-%d'),
+        'anio_actual': anio_actual,
+        # KPIs período
+        'total': total,
+        'aprobadas': aprobadas,
+        'rechazadas': rechazadas,
+        'en_revision': en_revision,
+        'pendientes_comite': pendientes_comite,
+        'tasa_aprobacion': tasa_aprobacion,
+        'monto_solicitado': monto_solicitado,
+        'monto_aprobado': monto_aprobado,
+        'ticket_promedio': ticket_promedio,
+        'score_promedio': score_promedio,
+        # Globales
+        'total_plataforma': total_plataforma,
         'monto_historico': monto_historico,
-        'por_clasificacion': list(por_clasificacion),
+        # Tabla
         'recientes': recientes,
-        'mes_nombre': hoy.strftime('%B %Y'),
-        # Gráficas
-        'chart_tendencia_labels':   json.dumps(tendencia_labels),
-        'chart_tendencia_ev':       json.dumps(tendencia_ev),
-        'chart_tendencia_hist':     json.dumps(tendencia_hist),
-        'chart_tipos_labels':       json.dumps(tipos_labels),
-        'chart_tipos_cantidad':     json.dumps(tipos_cantidad),
-        'chart_decision_data':      json.dumps(decision_data),
-        'chart_score_modal_labels': json.dumps(score_modal_labels),
-        'chart_score_modal_data':   json.dumps(score_modal_data),
-        'total_plataforma':         qs_total.count(),
+        # Charts JSON
+        'chart_tendencia_labels':     json.dumps(tendencia_labels),
+        'chart_tendencia_ev':         json.dumps(tendencia_ev),
+        'chart_tendencia_monto':      json.dumps(tendencia_monto),
+        'chart_tendencia_aprobadas':  json.dumps(tendencia_aprobadas),
+        'chart_tendencia_score':      json.dumps(tendencia_score),
+        'chart_decision_data':        json.dumps(decision_data),
+        'chart_modalidad_labels':     json.dumps(modalidad_labels),
+        'chart_modalidad_counts':     json.dumps(modalidad_counts),
+        'chart_modalidad_montos':     json.dumps(modalidad_montos),
+        'chart_clasificacion_labels': json.dumps(clasificacion_labels),
+        'chart_clasificacion_counts': json.dumps(clasificacion_counts),
+        'chart_area_labels':          json.dumps(area_labels),
+        'chart_area_counts':          json.dumps(area_counts),
     })
 
 
