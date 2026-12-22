@@ -254,6 +254,48 @@
       </div>
     </div>
 
+    <!-- Crédito activo FONDEINO -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-secondary text-white py-2"><strong>Crédito Activo FONDEINO</strong></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tr>
+            <td class="bg-light">Tiene crédito activo</td>
+            <td class="text-end fw-bold {% if ev.tiene_credito_activo %}text-warning{% endif %}">
+              {% if ev.tiene_credito_activo %}SÍ{% else %}NO{% endif %}
+            </td>
+          </tr>
+          {% if ev.tiene_credito_activo %}
+          <tr>
+            <td class="bg-light">Valor Inicial del Crédito</td>
+            <td class="text-end">${{ ev.valor_inicial_credito_activo|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">Valor Pagado</td>
+            <td class="text-end">${{ ev.valor_inicial_credito_activo|sub:ev.saldo_credito_activo|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">Saldo Pendiente</td>
+            <td class="text-end fw-bold">${{ ev.saldo_credito_activo|cop }}</td>
+          </tr>
+          <tr>
+            <td class="bg-light">% Capital Pagado</td>
+            <td class="text-end fw-bold">{% widthratio ev.pct_capital_pagado 1 100 %}%</td>
+          </tr>
+          {% endif %}
+          {% if ev.cuota_credianticipo %}
+          <tr>
+            <td class="bg-light small">
+              Cuota Credianticipo / Crediprima
+              <span class="badge bg-info text-dark ms-1" style="font-size:.6rem">excluida del MV</span>
+            </td>
+            <td class="text-end">${{ ev.cuota_credianticipo|cop }}</td>
+          </tr>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+
   </div><!-- /col-left -->
 
   <!-- BLOQUE DERECHO: Scoring -->
