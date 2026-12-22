@@ -12,6 +12,7 @@ from .models import EvaluacionCredito, Configuracion, Modalidad, PrestamoHistori
 from .forms import EvaluacionForm, ConfiguracionForm, ModalidadForm, DecisionComiteForm
 from .scoring import evaluar_credito
 from apps.nomina.models import Empleado
+from apps.accounts.models import Usuario
 
 
 @login_required
@@ -372,10 +373,14 @@ def evaluacion_pdf_lote(request):
 def detalle(request, pk):
     """Vista de resultado / detalle de una evaluación."""
     ev = get_object_or_404(EvaluacionCredito, pk=pk)
+    puede_aprobar = request.user.es_admin or request.user.rol == Usuario.ROL_COMITE
     form_comite = DecisionComiteForm(request.POST or None, instance=ev)
     if request.method == 'POST':
         if ev.bloqueada:
             messages.error(request, 'Esta evaluación está bloqueada. El comité ya registró una decisión. Solicite al administrador que desbloquee la edición.')
+            return redirect('credito:detalle', pk=pk)
+        if not puede_aprobar:
+            messages.error(request, 'No tienes permisos para registrar la decisión del comité.')
             return redirect('credito:detalle', pk=pk)
         if form_comite.is_valid():
             obj = form_comite.save(commit=False)
@@ -401,6 +406,7 @@ def detalle(request, pk):
         'seguro': seguro,
         'cuota_nueva': cuota_nueva,
         'puede_modificar': _puede_modificar(request.user, ev),
+        'puede_aprobar': puede_aprobar,
     })
 
 
@@ -557,9 +563,11 @@ def modalidad_editar(request, pk):
 # ─────────────────────────────────────────────
 
 def _puede_modificar(user, ev):
-    """Cualquier usuario autenticado puede modificar mientras no haya decisión del comité.
-    Una vez tomada la decisión, solo el admin puede desbloquear."""
-    return True
+    if user.es_admin:
+        return True
+    if user.rol in (Usuario.ROL_COMITE, Usuario.ROL_ANALISTA):
+        return ev.evaluado_por_id == user.id
+    return False
 
 
 @login_required

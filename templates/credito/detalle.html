@@ -312,6 +312,7 @@
     </div>
 
     <!-- Registrar / actualizar decisión del comité -->
+    {% if puede_aprobar %}
     <div class="card shadow-sm mb-3">
       <div class="card-header py-2 d-flex align-items-center gap-2">
         <i class="bi bi-pencil-square text-muted"></i>
@@ -359,6 +360,7 @@
         {% endif %}
       </div>
     </div>
+    {% endif %}
 
   </div><!-- /col-right -->
 </div>

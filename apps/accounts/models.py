@@ -5,10 +5,12 @@ from django.db import models
 class Usuario(AbstractUser):
     ROL_ADMIN = 'admin'
     ROL_COMITE = 'comite'
+    ROL_ANALISTA = 'analista'
     ROL_POLLA = 'polla'
     ROLES = [
         (ROL_ADMIN, 'Administrador'),
         (ROL_COMITE, 'Comité de Crédito'),
+        (ROL_ANALISTA, 'Analista de Crédito'),
         (ROL_POLLA, 'Participante Polla'),
     ]
 
@@ -41,6 +43,10 @@ class Usuario(AbstractUser):
     @property
     def es_admin(self):
         return self.rol == self.ROL_ADMIN or self.is_superuser
+
+    @property
+    def es_analista(self):
+        return self.rol == self.ROL_ANALISTA and not self.is_superuser
 
     @property
     def es_solo_polla(self):
